@@ -233,7 +233,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = zalithPackageName
+        applicationId = "com.deadspy.launcher"
         applicationIdSuffix = ".v2"
         minSdk = 26
         targetSdk = 34
