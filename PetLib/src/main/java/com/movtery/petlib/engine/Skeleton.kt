@@ -584,43 +584,119 @@ internal class Skeleton internal constructor(
 
         when (emote) {
             PetAnimation.Wave -> {
-                arm(1, 0f, 2.6f + sin(w * 8f) * 0.35f)
-                rotate(joints.head, z = sin(w * 2f) * 0.08f)
+                arm(1, 0f, 2.4f + sin(w * 12f) * 0.7f)
+                arm(0, sin(w * 6f) * 0.3f, 0.2f)
+                rotate(joints.head, z = sin(w * 6f) * 0.2f)
+                lift(abs(sin(w * 6f)) * 1f)
             }
             PetAnimation.Dance -> {
-                arm(0, sin(w * 6f) * 1.2f, 1.2f + sin(w * 6f) * 0.8f)
-                arm(1, -sin(w * 6f) * 1.2f, 1.2f - sin(w * 6f) * 0.8f)
-                rotate(joints.legs[0], x = sin(w * 6f) * 0.5f)
-                rotate(joints.legs[1], x = -sin(w * 6f) * 0.5f)
-                rotate(joints.head, y = sin(w * 3f) * 0.4f)
-                lift(abs(sin(w * 6f)) * 1.2f)
+                arm(0, sin(w * 8f) * 1.4f, 1.4f + sin(w * 8f) * 1.2f)
+                arm(1, -sin(w * 8f) * 1.4f, 1.4f - sin(w * 8f) * 1.2f)
+                rotate(joints.legs[0], x = sin(w * 8f) * 0.8f)
+                rotate(joints.legs[1], x = -sin(w * 8f) * 0.8f)
+                rotate(joints.head, y = sin(w * 4f) * 0.7f)
+                lift(abs(sin(w * 8f)) * 2.5f)
             }
             PetAnimation.Cheer -> {
-                val pump = sin(w * 8f) * 0.3f
-                arm(0, pump, 2.6f)
-                arm(1, pump, 2.6f)
-                rotate(joints.head, x = 0.2f)
-                lift(abs(sin(w * 4f)) * 1.5f)
+                val pump = sin(w * 12f)
+                arm(0, pump * 0.6f, 2.4f + pump * 0.6f)
+                arm(1, -pump * 0.6f, 2.4f + pump * 0.6f)
+                rotate(joints.head, x = 0.25f)
+                lift(abs(sin(w * 6f)) * 4f)
             }
             PetAnimation.Jump -> {
-                val up = abs(sin(w * 4f))
-                arm(0, 0f, up * 2.2f)
-                arm(1, 0f, up * 2.2f)
-                lift(up * 6f)
+                val up = abs(sin(w * 6f))
+                arm(0, 0f, up * 2.6f)
+                arm(1, 0f, up * 2.6f)
+                rotate(joints.legs[0], x = up * 0.6f)
+                rotate(joints.legs[1], x = -up * 0.6f)
+                lift(up * 8f)
             }
             PetAnimation.Bow -> {
-                val bend = smooth(sin(w * 2f) * 1.5f)
-                rotate(joints.head, x = -bend * 0.9f)
-                arm(0, bend * 0.9f, 0.1f)
-                arm(1, -bend * 0.7f, 0.1f)
-                lift(-bend * 1.0f)
+                val bend = smooth(sin(w * 4f) * 1.5f)
+                rotate(joints.head, x = -bend * 1.1f)
+                arm(0, bend * 1.4f, 0.2f)
+                arm(1, -bend * 1.2f, 0.2f)
+                lift(-bend * 2.5f)
             }
-            PetAnimation.Nod -> rotate(joints.head, x = sin(w * 6f) * 0.35f)
+            PetAnimation.Nod -> {
+                rotate(joints.head, x = sin(w * 10f) * 0.6f)
+                lift(abs(sin(w * 5f)) * 0.8f)
+            }
             PetAnimation.SixSeven -> {
-                val s = sin(w * 8f)
-                arm(0, 1.4f + s * 0.5f, 0.25f)
-                arm(1, 1.4f - s * 0.5f, 0.25f)
-                rotate(joints.head, z = s * 0.1f)
+                val v = sin(w * 12f)
+                arm(0, 1.5f + v * 0.8f, 0.35f)
+                arm(1, 1.5f - v * 0.8f, 0.35f)
+                rotate(joints.head, z = v * 0.2f)
+                lift(abs(v) * 1f)
+            }
+            PetAnimation.Sit -> {
+                rotate(joints.legs[0], x = 1.5f, y = -0.15f)
+                rotate(joints.legs[1], x = 1.5f, y = 0.15f)
+                arm(0, 0.35f + sin(w * 4f) * 0.1f, 0.15f)
+                arm(1, 0f, 2.3f + sin(w * 10f) * 0.5f)
+                rotate(joints.head, z = sin(w * 4f) * 0.15f)
+            }
+            PetAnimation.PowerUp -> {
+                val shake = sin(w * 48f)
+                arm(0, 0.3f + shake * 0.08f, 0.8f)
+                arm(1, 0.3f - shake * 0.08f, 0.8f)
+                rotate(joints.legs[0], z = -0.3f)
+                rotate(joints.legs[1], z = 0.3f)
+                rotate(joints.head, x = 0.35f + shake * 0.05f)
+                lift(abs(shake) * 0.6f)
+            }
+            PetAnimation.Void -> {
+                val drift = sin(w * 3f)
+                arm(0, 0.2f, 1.5f + drift * 0.4f)
+                arm(1, 0.2f, 1.5f + drift * 0.4f)
+                rotate(joints.legs[0], x = 0.3f)
+                rotate(joints.legs[1], x = -0.2f)
+                rotate(joints.head, x = -0.2f + drift * 0.15f)
+                lift(4f + drift * 3f)
+            }
+            PetAnimation.Galaxy -> {
+                val drift = sin(w * 3f)
+                arm(0, 2.4f, 0.6f + drift * 0.3f)
+                arm(1, 0.4f, 2.0f - drift * 0.3f)
+                rotate(joints.legs[0], x = 0.5f + drift * 0.2f)
+                rotate(joints.legs[1], x = -0.3f)
+                rotate(joints.head, x = 0.4f)
+                lift(5f + drift * 2f)
+            }
+            PetAnimation.Spin -> {
+                arm(0, 0f, 1.57f)
+                arm(1, 0f, 1.57f)
+                lift(abs(sin(w * 8f)) * 2f)
+            }
+            PetAnimation.Dab -> {
+                val hit = smooth(sin(w * 6f) * 2f)
+                arm(0, hit * 1.7f, hit * -0.5f)
+                arm(1, hit * 0.3f, hit * 2.1f)
+                rotate(joints.head, x = -hit * 0.6f, z = -hit * 0.2f)
+            }
+            PetAnimation.Floss -> {
+                val side = sin(w * 10f)
+                val front = if (sin(w * 5f) > 0f) 0.6f else -0.6f
+                arm(0, front, -side * 0.9f)
+                arm(1, front, side * 0.9f)
+                rotate(joints.head, z = -side * 0.15f)
+                rotate(joints.legs[0], z = side * 0.15f)
+                rotate(joints.legs[1], z = side * 0.15f)
+            }
+            PetAnimation.Clap -> {
+                val open = abs(sin(w * 12f))
+                rotate(joints.arms[0], x = 1.5f, y = -0.45f + open * 0.45f)
+                rotate(joints.arms[1], x = 1.5f, y = 0.45f - open * 0.45f)
+                lift(open * 0.8f)
+            }
+            PetAnimation.Carry -> {
+                val step = sin(w * 14f)
+                arm(0, 1.6f, 0.05f)
+                arm(1, 1.6f, 0.05f)
+                rotate(joints.legs[0], x = step * 0.8f)
+                rotate(joints.legs[1], x = -step * 0.8f)
+                lift(abs(step) * 0.8f)
             }
             PetAnimation.Idle, PetAnimation.Walking -> Unit
         }

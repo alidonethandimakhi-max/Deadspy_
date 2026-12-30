@@ -205,6 +205,19 @@ class BackgroundViewModel: ViewModel() {
         }
     }
 
+    /** Uses one of the wallpapers bundled in the APK. */
+    suspend fun importAsset(context: Context, name: String) {
+        withContext(Dispatchers.IO) {
+            FileUtils.deleteQuietly(backgroundFile)
+            backgroundFile.parentFile?.mkdirs()
+            context.assets.open(name).use { input ->
+                backgroundFile.outputStream().use { input.copyTo(it) }
+            }
+            LocalFileRevisions.notifyChanged(backgroundFile)
+            updateState()
+        }
+    }
+
     suspend fun import(context: Context, result: Uri) {
         withContext(Dispatchers.IO) {
             FileUtils.deleteQuietly(backgroundFile)

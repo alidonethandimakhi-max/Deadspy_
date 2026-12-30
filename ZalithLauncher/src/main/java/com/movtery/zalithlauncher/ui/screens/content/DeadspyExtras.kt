@@ -1,5 +1,16 @@
 package com.movtery.zalithlauncher.ui.screens.content
 
+import kotlinx.coroutines.launch
+import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
+import com.movtery.zalithlauncher.ui.theme.ColorThemeType
+import com.movtery.zalithlauncher.ui.screens.splash.DeadspyIntroState
+import com.movtery.zalithlauncher.setting.LauncherSettings
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.runtime.withFrameMillis
+import androidx.compose.runtime.rememberCoroutineScope
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -58,7 +69,65 @@ private val emotes = listOf(
     "Cheer" to PetAnimation.Cheer,
     "Bow" to PetAnimation.Bow,
     "Nod" to PetAnimation.Nod,
+    "Power Up" to PetAnimation.PowerUp,
+    "Void" to PetAnimation.Void,
+    "UI Galaxy" to PetAnimation.Galaxy,
+    "Spin" to PetAnimation.Spin,
+    "Dab" to PetAnimation.Dab,
+    "Floss" to PetAnimation.Floss,
+    "Clap" to PetAnimation.Clap,
+    "Sit" to PetAnimation.Sit,
 )
+
+private const val PAGE = 8
+
+private class DeadspyTheme(val name: String, val color: Long, val wallpaper: String)
+
+private val themes = listOf(
+    DeadspyTheme("Emerald", 0xFF10B981, "deadspy_wallpaper.jpg"),
+    DeadspyTheme("Flame", 0xFFF59E0B, "deadspy_flame.jpg"),
+    DeadspyTheme("Void", 0xFF8B5CF6, "deadspy_void.jpg"),
+    DeadspyTheme("Galaxy", 0xFF3B82F6, "deadspy_galaxy.jpg"),
+)
+
+/** Particles drawn behind the model for the aura emotes. */
+@Composable
+private fun Aura(emote: PetAnimation, time: Float, modifier: Modifier) {
+    val colors = when (emote) {
+        PetAnimation.PowerUp -> listOf(Color(0xFFFDE047), Color(0xFFF97316))
+        PetAnimation.Void -> listOf(Color(0xFFA855F7), Color(0xFF4C1D95))
+        PetAnimation.Galaxy -> listOf(Color(0xFFE0E7FF), Color(0xFF38BDF8), Color(0xFFE879F9))
+        else -> return
+    }
+    Canvas(modifier) {
+        val unit = size.minDimension
+        drawCircle(
+            Brush.radialGradient(listOf(colors.last().copy(alpha = 0.55f), Color.Transparent), center, unit * 0.6f),
+            unit * 0.6f
+        )
+        repeat(70) { i ->
+            val seed = (i * 0.618034f) % 1f
+            val color = colors[i % colors.size]
+            if (emote == PetAnimation.PowerUp) {
+                val p = (time * (0.8f + seed) + seed * 7f) % 1f
+                val x = center.x + (seed - 0.5f) * unit * 0.8f * (1f - p * 0.6f)
+                val y = size.height * (0.95f - p * 0.9f)
+                drawLine(
+                    color.copy(alpha = 1f - p), Offset(x, y), Offset(x, y - unit * 0.09f * (1f - p)),
+                    strokeWidth = unit * 0.022f, cap = StrokeCap.Round
+                )
+            } else {
+                val turn = if (emote == PetAnimation.Void) -1.6f else 0.8f
+                val radius = unit * (0.12f + 0.42f * ((seed + time * 0.1f) % 1f))
+                val angle = i * 2.39996f + time * turn
+                drawCircle(
+                    color.copy(alpha = 0.85f), unit * (0.006f + seed * 0.012f),
+                    center + Offset(cos(angle) * radius, sin(angle) * radius * 0.6f)
+                )
+            }
+        }
+    }
+}
 
 /** Horizon Android / Starling: a separate, community-made Rust client. */
 private const val RUST_PACKAGE = "dev.horizon.android"
@@ -79,18 +148,35 @@ fun DeadspyQuickActions(
     val context = LocalContext.current
     var showEmotes by remember { mutableStateOf(false) }
     var showRust by remember { mutableStateOf(false) }
+    val background = LocalBackgroundViewModel.current
+    val scope = rememberCoroutineScope()
 
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        FilledTonalButton(onClick = { showEmotes = true }) { Text("★ Emotes") }
+        FilledTonalButton(onClick = { showEmotes = true }) { Text("★", maxLines = 1) }
+        FilledTonalButton(
+            onClick = {
+                val current = themes.indexOfFirst {
+                    Color(it.color).toArgb() == LauncherSettings.launcherCustomColor.state
+                }
+                val next = themes[(current + 1) % themes.size]
+                LauncherSettings.launcherColorTheme.save(ColorThemeType.CUSTOM)
+                LauncherSettings.launcherCustomColor.save(Color(next.color).toArgb())
+                scope.launch {
+                    runCatching { background?.importAsset(context, next.wallpaper) }
+                }
+                Toast.makeText(context, next.name, Toast.LENGTH_SHORT).show()
+            }
+        ) { Text("◐", maxLines = 1) }
+        FilledTonalButton(onClick = { DeadspyIntroState.replay++ }) { Text("⟳", maxLines = 1) }
         FilledTonalButton(
             onClick = {
                 val launch = context.packageManager.getLaunchIntentForPackage(RUST_PACKAGE)
                 if (launch != null) context.tryOpen(launch) else showRust = true
             }
-        ) { Text("⚙ Rust") }
+        ) { Text("⚙", maxLines = 1) }
     }
 
     if (showRust) {
@@ -132,10 +218,19 @@ private fun EmoteWheel(
 ) {
     var selected by remember { mutableStateOf(0) }
     var auto by remember { mutableStateOf(false) }
+    var page by remember { mutableStateOf(0) }
+    var time by remember { mutableStateOf(0f) }
+    LaunchedEffect(Unit) {
+        val start = withFrameMillis { it }
+        while (true) {
+            withFrameMillis { time = (it - start) / 1000f }
+        }
+    }
     LaunchedEffect(auto) {
         while (auto) {
             delay(3000)
             selected = (selected + 1) % emotes.size
+            page = selected / PAGE
         }
     }
     val scheme = MaterialTheme.colorScheme
@@ -162,15 +257,21 @@ private fun EmoteWheel(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text("EMOTES", fontWeight = FontWeight.Black, color = scheme.primary)
-                    PetModelView(
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        skin = skin,
-                        cape = cape,
-                        arm = arm,
-                        animation = emotes[selected].second,
-                        tapReaction = PetTapReaction.None,
-                        gazeEnabled = false
-                    )
+                    val emote = emotes[selected].second
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        Aura(emote, time, Modifier.fillMaxSize())
+                        PetModelView(
+                            modifier = Modifier.fillMaxSize(),
+                            skin = skin,
+                            cape = cape,
+                            arm = arm,
+                            yaw = if (emote == PetAnimation.Spin) time * 7f else 0.4f,
+                            animation = emote,
+                            tapReaction = PetTapReaction.None,
+                            gazeEnabled = false,
+                            safeArea = 0.dp
+                        )
+                    }
                     Text(emotes[selected].first, style = MaterialTheme.typography.titleMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilledTonalButton(onClick = { auto = true }) {
@@ -196,18 +297,20 @@ private fun EmoteWheel(
                     Canvas(Modifier.fillMaxSize()) {
                         val radius = size.minDimension / 2f
                         drawCircle(ring, radius, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
-                        repeat(emotes.size) { i ->
+                        repeat(PAGE) { i ->
                             val a = Math.toRadians(i * 45.0 - 67.5)
                             val dir = Offset(cos(a).toFloat(), sin(a).toFloat())
                             drawLine(ring, center + dir * (radius * 0.36f), center + dir * radius, 1.dp.toPx())
                         }
                     }
-                    emotes.forEachIndexed { i, (name, _) ->
+                    emotes.drop(page * PAGE).take(PAGE).forEachIndexed { slot, (name, _) ->
+                        val i = slot
                         val a = Math.toRadians(i * 45.0 - 90.0)
+                        val index = page * PAGE + slot
                         Surface(
                             onClick = {
                                 auto = false
-                                selected = i
+                                selected = index
                             },
                             modifier = Modifier
                                 .offset {
@@ -219,7 +322,7 @@ private fun EmoteWheel(
                                 }
                                 .size(item),
                             shape = CircleShape,
-                            color = if (i == selected) scheme.primaryContainer else glass
+                            color = if (index == selected) scheme.primaryContainer else glass
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(name, style = MaterialTheme.typography.labelSmall)
@@ -236,6 +339,10 @@ private fun EmoteWheel(
                         Box(contentAlignment = Alignment.Center) { Text("✕ CLOSE") }
                     }
                 }
+                FilledTonalButton(
+                    onClick = { page = 1 - page },
+                    modifier = Modifier.align(Alignment.BottomEnd)
+                ) { Text(if (page == 0) "Next ›" else "‹ Prev") }
             }
         }
     }

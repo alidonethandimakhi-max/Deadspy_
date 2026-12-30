@@ -608,6 +608,7 @@ private fun ActionMenuContent(
         PetModelContent(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(top = 44.dp)
                 .constrainAs(petModel) {
                     start.linkTo(parent.start)
                     end.linkTo(parent.end)

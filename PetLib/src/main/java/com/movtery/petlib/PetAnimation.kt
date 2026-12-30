@@ -32,4 +32,13 @@ enum class PetAnimation(internal val id: Int) {
     Bow(6),
     Nod(7),
     SixSeven(8),
+    Sit(9),
+    PowerUp(10),
+    Void(11),
+    Galaxy(12),
+    Spin(13),
+    Dab(14),
+    Floss(15),
+    Clap(16),
+    Carry(17),
 }

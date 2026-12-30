@@ -599,14 +599,14 @@ private fun customDark(
         isDark = true,
         style = style,
     ).copy(
-        // Deadspy "void" surfaces
-        background = Color(0xFF020A07),
-        surface = Color(0xFF05110C),
-        surfaceContainerLowest = Color(0xFF010604),
-        surfaceContainerLow = Color(0xFF071710),
-        surfaceContainer = Color(0xFF0B1F16),
-        surfaceContainerHigh = Color(0xFF10291D),
-        surfaceContainerHighest = Color(0xFF163526),
+        // Deadspy "void" surfaces, tinted with the theme colour
+        background = androidx.compose.ui.graphics.lerp(Color.Black, color, 0.04f),
+        surface = androidx.compose.ui.graphics.lerp(Color.Black, color, 0.07f),
+        surfaceContainerLowest = androidx.compose.ui.graphics.lerp(Color.Black, color, 0.03f),
+        surfaceContainerLow = androidx.compose.ui.graphics.lerp(Color.Black, color, 0.09f),
+        surfaceContainer = androidx.compose.ui.graphics.lerp(Color.Black, color, 0.12f),
+        surfaceContainerHigh = androidx.compose.ui.graphics.lerp(Color.Black, color, 0.16f),
+        surfaceContainerHighest = androidx.compose.ui.graphics.lerp(Color.Black, color, 0.21f),
     )
 }
 
