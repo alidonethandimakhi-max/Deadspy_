@@ -70,6 +70,7 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
             Fishnet.init(this, PathManager.DIR_NATIVE_LOGS.absolutePath)
             MMKV.initialize(this)
             loadAllSettings(this)
+            seedDeadspyWallpaper()
             Logger.initialize(this)
         }.onFailure {
             onLaunchFailed(it)
@@ -110,6 +111,22 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
                 applicationInfo.nativeLibraryDir = originalJNIDirectory.take(originalJNIDirectory.lastIndexOf("/")) + "/x86"
             }
         }.onFailure(::onLaunchFailed)
+    }
+
+    /** Copies the bundled wallpaper once, so a user who removes it is not overridden. */
+    private fun seedDeadspyWallpaper() {
+        runCatching {
+            val mmkv = MMKV.defaultMMKV()
+            val target = PathManager.FILE_LAUNCHER_BACKGROUND
+            if (mmkv.getBoolean("deadspyWallpaperSeeded", false)) return
+            if (!target.exists()) {
+                target.parentFile?.mkdirs()
+                assets.open("deadspy_wallpaper.jpg").use { input ->
+                    target.outputStream().use { input.copyTo(it) }
+                }
+            }
+            mmkv.putBoolean("deadspyWallpaperSeeded", true)
+        }.onFailure { Log.w("ZLApplication", "Unable to add the default wallpaper", it) }
     }
 
     private fun onLaunchFailed(launchTh: Throwable) {

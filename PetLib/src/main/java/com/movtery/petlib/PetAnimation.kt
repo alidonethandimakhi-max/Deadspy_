@@ -24,4 +24,12 @@ enum class PetAnimation(internal val id: Int) {
     Idle(0),
     /** 行走动画 */
     Walking(1),
+    /** Deadspy emotes */
+    Wave(2),
+    Dance(3),
+    Cheer(4),
+    Jump(5),
+    Bow(6),
+    Nod(7),
+    SixSeven(8),
 }

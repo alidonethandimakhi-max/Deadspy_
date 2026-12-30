@@ -79,6 +79,7 @@ import com.movtery.zalithlauncher.ui.screens.content.elements.TitleTaskFlowDialo
 import com.movtery.zalithlauncher.ui.screens.content.navigateToLogView
 import com.movtery.zalithlauncher.ui.screens.content.navigateToWeb
 import com.movtery.zalithlauncher.ui.screens.main.MainScreen
+import com.movtery.zalithlauncher.ui.screens.splash.DeadspyIntro
 import com.movtery.zalithlauncher.ui.screens.main.crashlogs.LogShareMenu
 import com.movtery.zalithlauncher.ui.screens.main.crashlogs.LogShareMenuOperation
 import com.movtery.zalithlauncher.ui.screens.main.crashlogs.ShareLinkOperation
@@ -549,6 +550,8 @@ class MainActivity : BaseAppCompatActivity() {
                         vulkanCheckerViewModel.resumeCont()
                     }
                 )
+
+                DeadspyIntro()
             }
         }
     }

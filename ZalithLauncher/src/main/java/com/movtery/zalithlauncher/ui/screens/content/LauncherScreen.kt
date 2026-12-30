@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -35,6 +36,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -65,6 +67,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
@@ -96,7 +99,6 @@ import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.CutoutBox
 import com.movtery.zalithlauncher.ui.components.MarqueeText
 import com.movtery.zalithlauncher.ui.components.PetModelView
-import com.movtery.zalithlauncher.ui.components.ScalingIconButton
 import com.movtery.zalithlauncher.ui.components.animated
 import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
 import com.movtery.zalithlauncher.ui.guide.GuideKeys
@@ -495,12 +497,14 @@ private fun VersionsContent(
             }
 
             // 启动游戏按钮
-            ScalingIconButton(
+            Button(
                 modifier = Modifier.padding(end = 8.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 onClick = {
                     onLaunchGame(null)
                 }
             ) {
+                Text("PLAY", fontWeight = FontWeight.Black, maxLines = 1)
                 Icon(
                     painter = painterResource(R.drawable.ic_play_arrow_filled),
                     contentDescription = stringResource(R.string.main_launch_game),
@@ -562,6 +566,26 @@ private fun PetModelContent(
 }
 
 @Composable
+private fun DeadspyActions(modifier: Modifier = Modifier) {
+    val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
+    val skinRevision by AccountSkinStore.revision.collectAsStateWithLifecycle()
+    var skin by remember { mutableStateOf<ResolvedAccountSkin?>(null) }
+    var cape by remember { mutableStateOf<ByteArray?>(null) }
+    LaunchedEffect(account, skinRevision) {
+        withContext(Dispatchers.IO) {
+            skin = runCatching { account?.let(AccountSkinStore::currentSkin) }.getOrNull()
+            cape = runCatching { account?.let { AccountCapeStore.currentCape(it)?.bytes } }.getOrNull()
+        }
+    }
+    DeadspyQuickActions(
+        skin = skin?.bytes,
+        cape = cape,
+        arm = skin?.model?.toArmModel(),
+        modifier = modifier
+    )
+}
+
+@Composable
 private fun ActionMenuContent(
     modifier: Modifier = Modifier,
     dockedSide: ActionMenuSide,
@@ -592,6 +616,16 @@ private fun ActionMenuContent(
                     height = Dimension.fillToConstraints
                 },
             dockedSide = dockedSide,
+        )
+
+        DeadspyActions(
+            modifier = Modifier
+                .actionMenuDragExclusion()
+                .constrainAs(createRef()) {
+                    top.linkTo(parent.top)
+                    start.linkTo(parent.start)
+                    end.linkTo(parent.end)
+                }
         )
 
         Column(

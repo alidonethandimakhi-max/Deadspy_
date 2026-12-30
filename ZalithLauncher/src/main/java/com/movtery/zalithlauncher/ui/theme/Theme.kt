@@ -600,13 +600,13 @@ private fun customDark(
         style = style,
     ).copy(
         // Deadspy "void" surfaces
-        background = Color(0xFF05030A),
-        surface = Color(0xFF0A0713),
-        surfaceContainerLowest = Color(0xFF030207),
-        surfaceContainerLow = Color(0xFF0D0918),
-        surfaceContainer = Color(0xFF120D20),
-        surfaceContainerHigh = Color(0xFF191230),
-        surfaceContainerHighest = Color(0xFF21183D),
+        background = Color(0xFF020A07),
+        surface = Color(0xFF05110C),
+        surfaceContainerLowest = Color(0xFF010604),
+        surfaceContainerLow = Color(0xFF071710),
+        surfaceContainer = Color(0xFF0B1F16),
+        surfaceContainerHigh = Color(0xFF10291D),
+        surfaceContainerHighest = Color(0xFF163526),
     )
 }
 

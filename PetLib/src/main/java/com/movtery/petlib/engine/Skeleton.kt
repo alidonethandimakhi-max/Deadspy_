@@ -27,6 +27,9 @@ import kotlin.math.atan2
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+/** Emote loop length in seconds; emote formulas use whole multiples of it. */
+private const val EMOTE_PERIOD: Float = 8f
+
 /** 攻击动画时长 (20 tick/s 下的 6 tick) */
 internal const val SWING_SECONDS: Float = 0.30f
 
@@ -198,6 +201,9 @@ internal sealed class Source {
 
     /** 点击反应 */
     object Interact : Source()
+
+    /** Looping procedural emote */
+    class Emote(val animation: PetAnimation) : Source()
 }
 
 /** 一条动画轨道：来源、本地时间与淡入淡出权重。 */
@@ -209,7 +215,8 @@ internal class Track(
     /** 一次性轨道的定格时长；循环轨道为 INFINITY */
     val duration: Float,
 ) {
-    fun isBase(): Boolean = source is Source.Idle || source is Source.Walking
+    fun isBase(): Boolean =
+        source is Source.Idle || source is Source.Walking || source is Source.Emote
 
     fun isOneshot(): Boolean = source is Source.Sub || source is Source.Interact
 
@@ -413,6 +420,7 @@ internal class Skeleton internal constructor(
         val source: Source = when (id) {
             PetAnimation.Idle -> Source.Idle
             PetAnimation.Walking -> Source.Walking
+            else -> Source.Emote(id)
         }
         tracks.add(Track.looping(source))
         animation = Triple(id, maxOf(speed, 0.01f), headFollow)
@@ -493,6 +501,7 @@ internal class Skeleton internal constructor(
                     val source: Source = when (current.first) {
                         PetAnimation.Idle -> Source.Idle
                         PetAnimation.Walking -> Source.Walking
+                        else -> Source.Emote(current.first)
                     }
                     tracks.add(Track.baseFadeIn(source))
                 }
@@ -531,6 +540,14 @@ internal class Skeleton internal constructor(
             }
         }
 
+        if (current != null) {
+            tracks.lastOrNull { it.source is Source.Emote }?.let { base ->
+                if (base.target == 1f) {
+                    base.time = (base.time + minOf(dt, 0.05f) * current.second) % EMOTE_PERIOD
+                }
+            }
+        }
+
         // 权重线性斜坡与轨道回收。
         val rate = maxOf(dt / fadeSeconds, 0f)
         var i = 0
@@ -546,6 +563,66 @@ internal class Skeleton internal constructor(
             } else {
                 tracks.removeAt(i)
             }
+        }
+    }
+
+    /**
+     * Procedural emote pose. Angles are in the glTF basis: +x swings a limb forward,
+     * and a positive [out] value raises an arm away from the body.
+     */
+    private fun emoteSnapshotInto(emote: PetAnimation, t: Float, snap: NodeSnapshot) {
+        restSnapshotInto(snap)
+        val w = (2.0 * PI).toFloat() * t / EMOTE_PERIOD
+        fun rotate(node: Int?, x: Float = 0f, y: Float = 0f, z: Float = 0f) {
+            node?.let { rotationInto(x, y, z, snap.rotations, it * 4) }
+        }
+        fun arm(slot: Int, forward: Float, out: Float) =
+            rotate(joints.arms[slot], x = forward, z = if (slot == 0) -out else out)
+        fun lift(amount: Float) {
+            joints.body?.let { snap.addTranslationY(it, amount) }
+        }
+
+        when (emote) {
+            PetAnimation.Wave -> {
+                arm(1, 0f, 2.6f + sin(w * 8f) * 0.35f)
+                rotate(joints.head, z = sin(w * 2f) * 0.08f)
+            }
+            PetAnimation.Dance -> {
+                arm(0, sin(w * 6f) * 1.2f, 1.2f + sin(w * 6f) * 0.8f)
+                arm(1, -sin(w * 6f) * 1.2f, 1.2f - sin(w * 6f) * 0.8f)
+                rotate(joints.legs[0], x = sin(w * 6f) * 0.5f)
+                rotate(joints.legs[1], x = -sin(w * 6f) * 0.5f)
+                rotate(joints.head, y = sin(w * 3f) * 0.4f)
+                lift(abs(sin(w * 6f)) * 1.2f)
+            }
+            PetAnimation.Cheer -> {
+                val pump = sin(w * 8f) * 0.3f
+                arm(0, pump, 2.6f)
+                arm(1, pump, 2.6f)
+                rotate(joints.head, x = 0.2f)
+                lift(abs(sin(w * 4f)) * 1.5f)
+            }
+            PetAnimation.Jump -> {
+                val up = abs(sin(w * 4f))
+                arm(0, 0f, up * 2.2f)
+                arm(1, 0f, up * 2.2f)
+                lift(up * 6f)
+            }
+            PetAnimation.Bow -> {
+                val bend = smooth(sin(w * 2f) * 1.5f)
+                rotate(joints.head, x = -bend * 0.9f)
+                arm(0, bend * 0.9f, 0.1f)
+                arm(1, -bend * 0.7f, 0.1f)
+                lift(-bend * 1.0f)
+            }
+            PetAnimation.Nod -> rotate(joints.head, x = sin(w * 6f) * 0.35f)
+            PetAnimation.SixSeven -> {
+                val s = sin(w * 8f)
+                arm(0, 1.4f + s * 0.5f, 0.25f)
+                arm(1, 1.4f - s * 0.5f, 0.25f)
+                rotate(joints.head, z = s * 0.1f)
+            }
+            PetAnimation.Idle, PetAnimation.Walking -> Unit
         }
     }
 
@@ -578,6 +655,7 @@ internal class Skeleton internal constructor(
                 }
                 sampleInto(model, model.clips[clipIndex], track.time, snap)
             }
+            is Source.Emote -> emoteSnapshotInto(source.animation, track.time, snap)
             is Source.Interact -> {
                 val interact = model.clip("interact")
                 if (interact == null) {
