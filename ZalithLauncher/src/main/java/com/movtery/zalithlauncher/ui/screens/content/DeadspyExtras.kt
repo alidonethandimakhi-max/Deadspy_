@@ -159,7 +159,7 @@ fun DeadspyQuickActions(
         FilledTonalButton(
             onClick = {
                 val current = themes.indexOfFirst {
-                    Color(it.color).toArgb() == LauncherSettings.launcherCustomColor.state
+                    Color(it.color).toArgb() == LauncherSettings.launcherCustomColor.getValue()
                 }
                 val next = themes[(current + 1) % themes.size]
                 LauncherSettings.launcherColorTheme.save(ColorThemeType.CUSTOM)
