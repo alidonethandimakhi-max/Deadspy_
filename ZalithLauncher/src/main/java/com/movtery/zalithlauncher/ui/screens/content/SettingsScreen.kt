@@ -18,6 +18,12 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -135,10 +141,21 @@ private fun TabMenu(
             .width(IntrinsicSize.Min)
             .padding(start = 8.dp)
             .animated(ctx, from = AnimatedDirection.Left)
+            .padding(vertical = 6.dp)
+            .clip(CutCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.8f))
+            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), CutCornerShape(18.dp))
             .verticalScroll(scrollState),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = "DS",
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Black
+        )
+        Spacer(modifier = Modifier.height(8.dp))
         settingItems.forEach { item ->
             if (item.division) {
                 HorizontalDivider(

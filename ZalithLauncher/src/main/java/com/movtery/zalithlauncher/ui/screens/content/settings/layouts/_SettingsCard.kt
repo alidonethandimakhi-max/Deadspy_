@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.settings.layouts
 
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -154,49 +155,49 @@ enum class CardPosition {
 @Composable
 fun rememberSettingsCardShape(
     position: CardPosition,
-    outerShape: Dp = 28.dp,
+    outerShape: Dp = 16.dp,
     innerShape: Dp = 4.dp
 ): Shape {
     return remember(position, outerShape, innerShape) {
         when (position) {
-            CardPosition.Top -> RoundedCornerShape(
+            CardPosition.Top -> CutCornerShape(
                 topStart = outerShape,
                 topEnd = outerShape,
                 bottomStart = innerShape,
                 bottomEnd = innerShape
             )
-            CardPosition.TopStart -> RoundedCornerShape(
+            CardPosition.TopStart -> CutCornerShape(
                 topStart = outerShape,
                 topEnd = innerShape,
                 bottomStart = innerShape,
                 bottomEnd = innerShape
             )
-            CardPosition.TopEnd -> RoundedCornerShape(
+            CardPosition.TopEnd -> CutCornerShape(
                 topStart = innerShape,
                 topEnd = outerShape,
                 bottomStart = innerShape,
                 bottomEnd = innerShape
             )
-            CardPosition.Middle -> RoundedCornerShape(innerShape)
-            CardPosition.Bottom -> RoundedCornerShape(
+            CardPosition.Middle -> CutCornerShape(innerShape)
+            CardPosition.Bottom -> CutCornerShape(
                 topStart = innerShape,
                 topEnd = innerShape,
                 bottomStart = outerShape,
                 bottomEnd = outerShape
             )
-            CardPosition.BottomStart -> RoundedCornerShape(
+            CardPosition.BottomStart -> CutCornerShape(
                 topStart = innerShape,
                 topEnd = innerShape,
                 bottomStart = outerShape,
                 bottomEnd = innerShape
             )
-            CardPosition.BottomEnd -> RoundedCornerShape(
+            CardPosition.BottomEnd -> CutCornerShape(
                 topStart = innerShape,
                 topEnd = innerShape,
                 bottomStart = innerShape,
                 bottomEnd = outerShape
             )
-            CardPosition.Single -> RoundedCornerShape(outerShape)
+            CardPosition.Single -> CutCornerShape(outerShape)
         }
     }
 }
@@ -205,7 +206,7 @@ fun rememberSettingsCardShape(
 fun SettingsCard(
     modifier: Modifier = Modifier,
     position: CardPosition,
-    outerShape: Dp = 28.dp,
+    outerShape: Dp = 16.dp,
     innerShape: Dp = 4.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -222,7 +223,7 @@ fun SettingsCard(
 fun SettingsCard(
     modifier: Modifier = Modifier,
     position: CardPosition,
-    outerShape: Dp = 28.dp,
+    outerShape: Dp = 16.dp,
     innerShape: Dp = 4.dp,
     onClick: () -> Unit,
     enabled: Boolean = true,
@@ -247,7 +248,7 @@ fun SettingsCard(
     summary: String? = null,
     titleStyle: TextStyle = MaterialTheme.typography.titleSmall,
     summaryStyle: TextStyle = MaterialTheme.typography.labelSmall,
-    outerShape: Dp = 28.dp,
+    outerShape: Dp = 16.dp,
     innerShape: Dp = 4.dp,
     innerPadding: PaddingValues = PaddingValues(all = 16.dp),
     onClick: () -> Unit,

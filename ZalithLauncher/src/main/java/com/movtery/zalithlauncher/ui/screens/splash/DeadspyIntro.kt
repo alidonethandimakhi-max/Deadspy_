@@ -162,12 +162,13 @@ fun DeadspyIntro() {
                 letterSpacing = 10.sp
             )
             Text(
-                text = "Unofficial Modified Version · tap to skip",
+                text = "UNOFFICIAL MODIFIED VERSION",
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .offset(y = (-16).dp),
-                color = Color(0xFF6EE7B7),
-                style = MaterialTheme.typography.labelMedium
+                    .offset(y = (-24).dp),
+                color = Color.White,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
             )
         }
     }
