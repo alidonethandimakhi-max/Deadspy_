@@ -74,6 +74,7 @@ import com.movtery.zalithlauncher.game.account.wardrobe.skin.ResolvedAccountSkin
 import com.movtery.zalithlauncher.game.account.wardrobe.skin.toArmModel
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.setting.GameSettings
+import com.movtery.zalithlauncher.setting.unit.getOrMin
 import com.movtery.zalithlauncher.ui.components.PetModelView
 import com.movtery.zalithlauncher.ui.screens.splash.DeadspyIntroState
 import kotlin.math.cos
