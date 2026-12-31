@@ -64,3 +64,5 @@
 
 # SoraEditor language-textmate
 -keep class org.jcodings.** { *; }
+# Rust edition: the native library finds these by name
+-keep class dev.horizon.android.** { *; }

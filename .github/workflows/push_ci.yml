@@ -6,14 +6,101 @@ on:
       - '**'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+env:
+  # Pinned commit of https://github.com/starling-client/starling (branch "android", MIT)
+  STARLING_COMMIT: fa548eb7abe91c194d3780e4580b9746323cd606
+
 jobs:
-  Build:
-    uses: ./.github/workflows/build.yml
-    with:
-      variant: Release
-    secrets:
-      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-      STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-      OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
-      CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
-      LEGAL_DOCS_TOKEN: ${{ secrets.LEGAL_DOCS_TOKEN }}
+  rust:
+    name: Rust engine (arm64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_TARGET_DIR: ${{ github.workspace }}/.local/ci-target
+      HORIZON_TELEMETRY_URL: 'off'
+    steps:
+      - name: Cache the built engine
+        id: payload
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/payload
+          key: rust-payload-${{ env.STARLING_COMMIT }}-v1
+      - name: Checkout Starling
+        if: steps.payload.outputs.cache-hit != 'true'
+        run: |
+          git init -q .
+          git remote add origin https://github.com/starling-client/starling.git
+          git fetch -q --depth 1 origin "$STARLING_COMMIT"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-java@v5
+        if: steps.payload.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v5
+        if: steps.payload.outputs.cache-hit != 'true'
+        with:
+          gradle-version: '8.14'
+      - name: Build engine
+        if: steps.payload.outputs.cache-hit != 'true'
+        run: |
+          sdkmanager=$(find "$ANDROID_HOME/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358'
+          rustup show
+          rustup target add aarch64-linux-android
+          python3 tools/android_prepare.py --java-home "$JAVA_HOME"
+          python3 tools/android_build.py --abi arm64-v8a --public --profile release \
+            --sdk "$ANDROID_HOME" --java-home "$JAVA_HOME_17_X64" --gradle "$(command -v gradle)" \
+            --ndk-version 28.2.13676358 --build-tools-version 35.0.0
+          apk=.local/android/apk/arm64-v8a/horizon-android-public.apk
+          mkdir -p payload/jniLibs payload/assets/rust_licenses out
+          unzip -q "$apk" 'lib/arm64-v8a/*' 'assets/*' -x 'assets/dexopt/*' -d out
+          mv out/lib/arm64-v8a payload/jniLibs/
+          mv out/assets/LICENSE.txt out/assets/THIRD_PARTY_NOTICES.md payload/assets/rust_licenses/
+          cp -r out/assets/. payload/assets/
+          find payload -type f -exec ls -l {} +
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rust-payload
+          path: payload/
+          if-no-files-found: error
+
+  app:
+    name: Deadspy APK (arm64)
+    needs: rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: actions/download-artifact@v7
+        with:
+          name: rust-payload
+          path: ZalithLauncher/src/rust
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Setup Android NDK
+        run: |
+          ndk=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -1)
+          if [ -z "$ndk" ] || [ ! -f "$ndk/source.properties" ]; then
+            sdkmanager --install "ndk;27.0.12077973"
+            ndk=$(ls -d "$ANDROID_HOME"/ndk/* | sort -V | tail -1)
+          fi
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew ZalithLauncher:assembleRelease -Darch=arm64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Deadspy arm64 APK
+          path: ZalithLauncher/build/outputs/apk/release/*.apk
+          if-no-files-found: error

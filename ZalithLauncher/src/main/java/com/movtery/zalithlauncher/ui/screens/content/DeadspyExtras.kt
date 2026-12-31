@@ -1,19 +1,12 @@
 package com.movtery.zalithlauncher.ui.screens.content
 
-import kotlinx.coroutines.launch
-import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import com.movtery.zalithlauncher.ui.theme.ColorThemeType
-import com.movtery.zalithlauncher.ui.screens.splash.DeadspyIntroState
 import com.movtery.zalithlauncher.setting.LauncherSettings
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.withFrameMillis
-import androidx.compose.runtime.rememberCoroutineScope
-import android.content.Context
-import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -30,12 +23,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,12 +36,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.net.toUri
 import com.movtery.petlib.ArmModel
 import com.movtery.petlib.PetAnimation
 import com.movtery.petlib.PetTapReaction
@@ -81,18 +70,32 @@ private val emotes = listOf(
 
 private const val PAGE = 8
 
-private class DeadspyTheme(val name: String, val color: Long, val wallpaper: String)
+/** The emote chosen in the wheel, performed by the player model on the home screen. */
+object DeadspyEmote {
+    var current by mutableStateOf(PetAnimation.Idle)
+}
 
 private val themes = listOf(
-    DeadspyTheme("Emerald", 0xFF10B981, "deadspy_wallpaper.jpg"),
-    DeadspyTheme("Flame", 0xFFF59E0B, "deadspy_flame.jpg"),
-    DeadspyTheme("Void", 0xFF8B5CF6, "deadspy_void.jpg"),
-    DeadspyTheme("Galaxy", 0xFF3B82F6, "deadspy_galaxy.jpg"),
+    "Emerald" to 0xFF10B981,
+    "Flame" to 0xFFF59E0B,
+    "Void" to 0xFF8B5CF6,
+    "Galaxy" to 0xFF3B82F6,
 )
+
+/** Switches to the next accent colour and returns its name. */
+fun nextDeadspyTheme(): String {
+    val current = themes.indexOfFirst {
+        Color(it.second).toArgb() == LauncherSettings.launcherCustomColor.getValue()
+    }
+    val next = themes[(current + 1) % themes.size]
+    LauncherSettings.launcherColorTheme.save(ColorThemeType.CUSTOM)
+    LauncherSettings.launcherCustomColor.save(Color(next.second).toArgb())
+    return next.first
+}
 
 /** Particles drawn behind the model for the aura emotes. */
 @Composable
-private fun Aura(emote: PetAnimation, time: Float, modifier: Modifier) {
+fun DeadspyAura(emote: PetAnimation, time: Float, modifier: Modifier) {
     val colors = when (emote) {
         PetAnimation.PowerUp -> listOf(Color(0xFFFDE047), Color(0xFFF97316))
         PetAnimation.Void -> listOf(Color(0xFFA855F7), Color(0xFF4C1D95))
@@ -129,94 +132,16 @@ private fun Aura(emote: PetAnimation, time: Float, modifier: Modifier) {
     }
 }
 
-/** Horizon Android / Starling: a separate, community-made Rust client. */
-private const val RUST_PACKAGE = "dev.horizon.android"
-private const val RUST_DOWNLOAD = "https://github.com/starling-client/starling/releases"
-
-private fun Context.tryOpen(intent: Intent) {
-    runCatching { startActivity(intent) }
-        .onFailure { Toast.makeText(this, "Unable to open", Toast.LENGTH_SHORT).show() }
-}
-
 @Composable
-fun DeadspyQuickActions(
-    skin: ByteArray?,
-    cape: ByteArray?,
-    arm: ArmModel?,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    var showEmotes by remember { mutableStateOf(false) }
-    var showRust by remember { mutableStateOf(false) }
-    val background = LocalBackgroundViewModel.current
-    val scope = rememberCoroutineScope()
-
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        FilledTonalButton(onClick = { showEmotes = true }) { Text("★", maxLines = 1) }
-        FilledTonalButton(
-            onClick = {
-                val current = themes.indexOfFirst {
-                    Color(it.color).toArgb() == LauncherSettings.launcherCustomColor.getValue()
-                }
-                val next = themes[(current + 1) % themes.size]
-                LauncherSettings.launcherColorTheme.save(ColorThemeType.CUSTOM)
-                LauncherSettings.launcherCustomColor.save(Color(next.color).toArgb())
-                scope.launch {
-                    runCatching { background?.importAsset(context, next.wallpaper) }
-                }
-                Toast.makeText(context, next.name, Toast.LENGTH_SHORT).show()
-            }
-        ) { Text("◐", maxLines = 1) }
-        FilledTonalButton(onClick = { DeadspyIntroState.replay++ }) { Text("⟳", maxLines = 1) }
-        FilledTonalButton(
-            onClick = {
-                val launch = context.packageManager.getLaunchIntentForPackage(RUST_PACKAGE)
-                if (launch != null) context.tryOpen(launch) else showRust = true
-            }
-        ) { Text("⚙", maxLines = 1) }
-    }
-
-    if (showRust) {
-        AlertDialog(
-            onDismissRequest = { showRust = false },
-            title = { Text("Rust Edition") },
-            text = {
-                Text(
-                    "Rust Edition is a separate community app (Starling), not made by " +
-                        "Mojang or Deadspy. Install its arm64 APK, then tap Rust again. " +
-                        "You need to own Minecraft: Java Edition."
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showRust = false
-                        context.tryOpen(Intent(Intent.ACTION_VIEW, RUST_DOWNLOAD.toUri()))
-                    }
-                ) { Text("Download") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showRust = false }) { Text("Cancel") }
-            }
-        )
-    }
-
-    if (showEmotes) {
-        EmoteWheel(skin, cape, arm, onClose = { showEmotes = false })
-    }
-}
-
-@Composable
-private fun EmoteWheel(
+fun DeadspyEmoteWheel(
     skin: ByteArray?,
     cape: ByteArray?,
     arm: ArmModel?,
     onClose: () -> Unit,
 ) {
-    var selected by remember { mutableStateOf(0) }
+    var selected by remember {
+        mutableStateOf(emotes.indexOfFirst { it.second == DeadspyEmote.current }.coerceAtLeast(0))
+    }
     var auto by remember { mutableStateOf(false) }
     var page by remember { mutableStateOf(0) }
     var time by remember { mutableStateOf(0f) }
@@ -231,6 +156,7 @@ private fun EmoteWheel(
             delay(3000)
             selected = (selected + 1) % emotes.size
             page = selected / PAGE
+            DeadspyEmote.current = emotes[selected].second
         }
     }
     val scheme = MaterialTheme.colorScheme
@@ -259,7 +185,7 @@ private fun EmoteWheel(
                     Text("EMOTES", fontWeight = FontWeight.Black, color = scheme.primary)
                     val emote = emotes[selected].second
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        Aura(emote, time, Modifier.fillMaxSize())
+                        DeadspyAura(emote, time, Modifier.fillMaxSize())
                         PetModelView(
                             modifier = Modifier.fillMaxSize(),
                             skin = skin,
@@ -280,6 +206,13 @@ private fun EmoteWheel(
                         FilledTonalButton(onClick = { auto = false }) {
                             Text(if (auto) "Loop" else "● Loop")
                         }
+                        FilledTonalButton(
+                            onClick = {
+                                auto = false
+                                DeadspyEmote.current = PetAnimation.Idle
+                                onClose()
+                            }
+                        ) { Text("Stop") }
                     }
                 }
             }
@@ -311,6 +244,7 @@ private fun EmoteWheel(
                             onClick = {
                                 auto = false
                                 selected = index
+                                DeadspyEmote.current = emotes[index].second
                             },
                             modifier = Modifier
                                 .offset {

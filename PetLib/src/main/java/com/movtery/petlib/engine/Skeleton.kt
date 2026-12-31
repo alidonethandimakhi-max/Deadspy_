@@ -698,6 +698,39 @@ internal class Skeleton internal constructor(
                 rotate(joints.legs[1], x = -step * 0.8f)
                 lift(abs(step) * 0.8f)
             }
+            PetAnimation.Run -> {
+                val step = sin(w * 20f)
+                arm(0, -step * 1.5f, 0.15f)
+                arm(1, step * 1.5f, 0.15f)
+                rotate(joints.legs[0], x = step * 1.25f)
+                rotate(joints.legs[1], x = -step * 1.25f)
+                rotate(joints.head, x = -0.15f)
+                lift(abs(step) * 2f)
+            }
+            PetAnimation.Fall -> {
+                val flail = sin(w * 24f) * 0.25f
+                arm(0, 0.3f + flail, 2.6f)
+                arm(1, 0.3f - flail, 2.6f)
+                rotate(joints.legs[0], x = 0.7f + flail, z = -0.2f)
+                rotate(joints.legs[1], x = -0.5f - flail, z = 0.2f)
+                rotate(joints.head, x = -0.5f)
+            }
+            PetAnimation.Land -> {
+                arm(0, -0.7f, 0.9f)
+                arm(1, 1.1f, 0.5f)
+                rotate(joints.legs[0], x = 1.3f, z = -0.25f)
+                rotate(joints.legs[1], x = -0.9f, z = 0.25f)
+                rotate(joints.head, x = -0.55f)
+                lift(-3f)
+            }
+            PetAnimation.Throne -> {
+                val swing = sin(w * 8f)
+                rotate(joints.legs[0], x = 1.35f + swing * 0.35f)
+                rotate(joints.legs[1], x = 1.35f - swing * 0.35f)
+                arm(0, -0.45f, 0.35f)
+                arm(1, -0.45f, 0.35f)
+                rotate(joints.head, x = 0.1f, y = sin(w * 3f) * 0.45f, z = swing * 0.08f)
+            }
             PetAnimation.Idle, PetAnimation.Walking -> Unit
         }
     }

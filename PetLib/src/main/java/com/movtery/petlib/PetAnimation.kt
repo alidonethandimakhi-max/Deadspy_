@@ -41,4 +41,8 @@ enum class PetAnimation(internal val id: Int) {
     Floss(15),
     Clap(16),
     Carry(17),
+    Run(18),
+    Fall(19),
+    Land(20),
+    Throne(21),
 }

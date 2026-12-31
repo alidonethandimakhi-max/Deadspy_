@@ -279,6 +279,12 @@ android {
         }
     }
 
+    // Rust engine files placed here by CI (.github/workflows/push_ci.yml)
+    sourceSets.getByName("main") {
+        jniLibs.srcDir("src/rust/jniLibs")
+        assets.srcDir("src/rust/assets")
+    }
+
     ndkVersion = "25.2.9519653"
 
     externalNativeBuild {
@@ -290,7 +296,7 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
-            pickFirsts += listOf("**/libbytehook.so")
+            pickFirsts += listOf("**/libbytehook.so", "**/libc++_shared.so")
         }
     }
 
