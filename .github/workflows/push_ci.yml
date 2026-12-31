@@ -53,6 +53,9 @@ jobs:
           "$sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358'
           rustup show
           rustup target add aarch64-linux-android
+          # Mojang republished the 26.3 version file; fetch the exact one the engine is pinned to
+          sed -i "s#lab.download(entry\['url'\], manifest_path, entry\['sha1'\])#lab.download('https://piston-meta.mojang.com/v1/packages/' + pins['manifest_sha1'] + '/26.3.json', manifest_path, pins['manifest_sha1'])#" tools/android_prepare.py
+          grep -q "pins\['manifest_sha1'\]" tools/android_prepare.py
           python3 tools/android_prepare.py --java-home "$JAVA_HOME"
           python3 tools/android_build.py --abi arm64-v8a --public --profile release \
             --sdk "$ANDROID_HOME" --java-home "$JAVA_HOME_17_X64" --gradle "$(command -v gradle)" \
