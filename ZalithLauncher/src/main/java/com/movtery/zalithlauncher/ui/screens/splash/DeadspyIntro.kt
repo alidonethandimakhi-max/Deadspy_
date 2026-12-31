@@ -104,14 +104,16 @@ fun DeadspyIntro() {
                     indication = null
                 ) { finished = run }
         ) {
-            val cell = maxWidth / 10
+            val screenWidth = maxWidth
+            val screenHeight = maxHeight
+            val cell = screenWidth / 10
             val left = cell * 1.5f
-            val letterTop = maxHeight * 0.54f
-            val model = minOf(maxHeight * 0.48f, cell * 2.3f)
+            val letterTop = screenHeight * 0.54f
+            val model = minOf(screenHeight * 0.48f, cell * 2.3f)
             val groundY = letterTop - model * 0.93f
-            val centerX = maxWidth / 2 - model / 2
+            val centerX = screenWidth / 2 - model / 2
             val startX = -model
-            val endX = maxWidth - model * 0.9f
+            val endX = screenWidth - model * 0.9f
             val seatX = left + cell * 0.5f - model / 2
             val seatY = letterTop - model * 0.62f
             val cellPx = with(LocalDensity.current) { cell.toPx() }
@@ -253,7 +255,7 @@ fun DeadspyIntro() {
                     val fall = progress(time, FALL, IMPACT - FALL)
                     val dash = progress(time, RUN, RUN_END - RUN)
                     val leap = progress(time, LEAP, SEATED - LEAP)
-                    val arc = maxHeight * 0.3f * sin(PI.toFloat() * leap)
+                    val arc = screenHeight * 0.3f * sin(PI.toFloat() * leap)
                     val x = when {
                         time < RUN - 0.4f -> centerX
                         time < RUN -> lerp(centerX, startX, ease(progress(time, RUN - 0.4f, 0.4f)))
@@ -295,7 +297,7 @@ fun DeadspyIntro() {
                     text = "WELCOME",
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .offset(y = maxHeight * 0.09f)
+                        .offset(y = screenHeight * 0.09f)
                         .graphicsLayer {
                             alpha = welcome
                             scaleX = 1.5f - welcome * 0.5f

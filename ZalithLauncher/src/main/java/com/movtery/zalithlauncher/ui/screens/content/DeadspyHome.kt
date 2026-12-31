@@ -237,7 +237,7 @@ private fun HomeContent(nav: DeadspyNav) {
                         } else {
                             val java = if (GameSettings.autoPickJavaRuntime.state) "Auto"
                                 else GameSettings.javaRuntime.state.ifEmpty { "Auto" }
-                            val memory = GameSettings.ramAllocation.state ?: GameSettings.ramAllocation.min
+                            val memory = GameSettings.ramAllocation.state ?: GameSettings.ramAllocation.getOrMin()
                             Stat(accent, R.drawable.ic_coffee_filled, "Java Runtime", java, cell, nav.settings)
                             Stat(accent, R.drawable.ic_image_filled, "Graphics", "Renderer & video", cell, nav.settings)
                             Stat(accent, R.drawable.ic_dashboard_outlined, "Memory", "$memory MB", cell, nav.settings)
