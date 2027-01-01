@@ -40,4 +40,6 @@ data class GameDownloadInfo(
     val legacyFabricAPI: ModVersion? = null,
     val quilt: QuiltVersion? = null,
     val quiltAPI: ModVersion? = null,
+    /** Deadspy Client: extra mods and the launcher's look on top of Fabric */
+    val deadspyClient: Boolean = false,
 )

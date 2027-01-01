@@ -18,6 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.download.game
 
+import com.movtery.zalithlauncher.ui.components.BackgroundCard
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
@@ -279,7 +282,9 @@ fun DownloadGameWithAddonScreen(
                             quilt = viewModel.currentAddon.quiltVersion.value
                                 .takeIf { loaderSupports.isQuiltSupports },
                             quiltAPI = viewModel.currentAddon.quiltAPIVersion.value
-                                .takeIf { loaderSupports.isQuiltSupports }
+                                .takeIf { loaderSupports.isQuiltSupports },
+                            deadspyClient = viewModel.currentAddon.deadspyClient.value &&
+                                    loaderSupports.isFabricSupports
                         )
                     )
                 }
@@ -292,6 +297,40 @@ fun DownloadGameWithAddonScreen(
                 isVisible = isVisible
             ) {
                 Spacer(Modifier)
+
+                if (loaderSupports.isFabricSupports) {
+                    AnimatedItem { ctx ->
+                        DeadspyClientCard(
+                            modifier = Modifier.animated(ctx),
+                            checked = viewModel.currentAddon.deadspyClient.value &&
+                                    viewModel.currentAddon.fabricVersion.value != null,
+                            ready = !viewModel.addonList.fabricList.isNullOrEmpty(),
+                            fabricVersion = viewModel.currentAddon.fabricVersion.value?.version
+                        ) { on ->
+                            with(viewModel.currentAddon) {
+                                deadspyClient.value = on
+                                if (on) {
+                                    optifineVersion.value = null
+                                    forgeVersion.value = null
+                                    neoforgeVersion.value = null
+                                    quiltVersion.value = null
+                                    quiltAPIVersion.value = null
+                                    legacyFabricVersion.value = null
+                                    legacyFabricAPIVersion.value = null
+                                    // Latest Fabric unless one is already picked; the list below changes it
+                                    if (fabricVersion.value == null) {
+                                        fabricVersion.value = viewModel.addonList.fabricList?.firstOrNull()
+                                    }
+                                    fabricAPIVersion.value = viewModel.addonList.fabricAPIList?.firstOrNull()
+                                } else {
+                                    fabricVersion.value = null
+                                    fabricAPIVersion.value = null
+                                }
+                            }
+                            viewModel.refreshIcon()
+                        }
+                    }
+                }
 
                 AnimatedItem { ctx ->
                     OptiFineList(
@@ -655,6 +694,7 @@ private fun AutoChangeVersionName(
         currentAddon.fabricVersion.value,
         currentAddon.legacyFabricVersion.value,
         currentAddon.quiltVersion.value,
+        currentAddon.deadspyClient.value,
     ) {
         if (editedByUser) return@LaunchedEffect
 
@@ -684,6 +724,39 @@ private fun AutoChangeVersionName(
             }
         }
 
-        changeValue("$gameVersion $modloaderValue")
+        val client = currentAddon.deadspyClient.value && currentAddon.fabricVersion.value != null
+        changeValue(if (client) "$gameVersion Deadspy Client" else "$gameVersion $modloaderValue")
+    }
+}
+
+/** The one-tap choice: Fabric, performance mods and the Deadspy look. */
+@Composable
+private fun DeadspyClientCard(
+    checked: Boolean,
+    ready: Boolean,
+    fabricVersion: String?,
+    modifier: Modifier = Modifier,
+    onChange: (Boolean) -> Unit,
+) {
+    BackgroundCard(modifier = modifier.fillMaxWidth(), onClick = { onChange(!checked) }, enabled = ready) {
+        Row(
+            modifier = Modifier.padding(all = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Image(painterResource(R.drawable.img_launcher), null, Modifier.size(40.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Deadspy Client", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    when {
+                        !ready -> "Loading Fabric versions..."
+                        checked -> "Fabric $fabricVersion. Change it in the Fabric list below."
+                        else -> "Performance mods, mod menu, zoom and the Deadspy look"
+                    },
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Switch(checked = checked, onCheckedChange = onChange, enabled = ready)
+        }
     }
 }

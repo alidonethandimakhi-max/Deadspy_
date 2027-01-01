@@ -77,6 +77,7 @@ class CurrentAddon {
     var legacyFabricAPIVersion = mutableStateOf<ModVersion?>(null)
     var quiltVersion = mutableStateOf<QuiltVersion?>(null)
     var quiltAPIVersion = mutableStateOf<ModVersion?>(null)
+    var deadspyClient = mutableStateOf(false)
 
     //加载状态
     var optifineState by mutableStateOf<AddonState>(AddonState.None)

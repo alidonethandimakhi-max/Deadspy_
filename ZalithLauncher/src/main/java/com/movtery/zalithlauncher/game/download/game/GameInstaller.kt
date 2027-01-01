@@ -573,6 +573,14 @@ class GameInstaller(
             )
         }
 
+        // Deadspy Client
+        if (info.deadspyClient && info.fabric != null) {
+            addTask(
+                title = androidText("Deadspy Client mods"),
+                task = DeadspyClient.modsTask(info.gameVersion, tempModsDir, info.fabricAPI != null)
+            )
+        }
+
         // Legacy Fabric 安装
         info.legacyFabric?.let { fabricVersion ->
             addFabricLike(fabricVersion, legacyFabricDir!!.name)
@@ -862,6 +870,12 @@ class GameInstaller(
                     //开启版本隔离
                     VersionConfig.createIsolation(targetClientDir).save()
                 }
+            }
+
+            if (info.deadspyClient && info.fabric != null && createIsolation) {
+                // The look is a bonus: the install still counts if it cannot be written
+                runCatching { DeadspyClient.installLook(context, targetClientDir) }
+                    .onFailure { Logger.warning("DeadspyClient", "The look was not installed", it) }
             }
 
             //清除临时游戏目录
