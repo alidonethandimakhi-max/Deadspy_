@@ -23,8 +23,11 @@ object DeadspyEdition {
     }
 }
 
-/** Starts the bundled Rust engine (Starling / Horizon Android, MIT) in its own process. */
-fun Context.launchRustEdition() {
+/**
+ * Starts the bundled Rust engine (Starling / Horizon Android, MIT) in its own process.
+ * [engineMenu] shows the engine's own screen, needed only for Microsoft sign-in.
+ */
+fun Context.launchRustEdition(engineMenu: Boolean = false) {
     val message = when {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.P -> "Rust edition needs Android 9 or newer"
         !File(applicationInfo.nativeLibraryDir, "libhorizon_android.so").exists() ->
@@ -35,6 +38,9 @@ fun Context.launchRustEdition() {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
         return
     }
+    // The engine reads this file and goes straight into the game instead of showing its own launcher.
+    val autoplay = File(filesDir, "deadspy-autoplay")
+    runCatching { if (engineMenu) autoplay.delete() else autoplay.writeText("1") }
     runCatching {
         startActivity(Intent().setClassName(this, "dev.horizon.android.HorizonActivity"))
     }.onFailure {

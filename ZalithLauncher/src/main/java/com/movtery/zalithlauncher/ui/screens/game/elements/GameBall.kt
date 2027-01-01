@@ -20,8 +20,11 @@ package com.movtery.zalithlauncher.ui.screens.game.elements
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.animation.expandIn
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -39,21 +42,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.setting.enums.FpsDisplayMode
 import com.movtery.zalithlauncher.ui.components.FloatingBall
 import com.movtery.zalithlauncher.ui.screens.content.elements.MemoryPreview
+import com.movtery.zalithlauncher.ui.theme.deadspyBorder
 
 @Composable
 fun DraggableGameBall(
@@ -78,7 +85,9 @@ fun DraggableGameBall(
         onPositionChanged = onPositionChanged,
         onSavePos = onSavePos,
         onClick = onClick,
-        alpha = alpha
+        alpha = alpha,
+        color = Color(0xD904120D),
+        shape = MaterialTheme.shapes.large
     ) {
         GameBallContent(
             gameFps = gameFps,
@@ -111,8 +120,11 @@ private fun GameBallContent(
         fps != null
     }
 
+    val accent = MaterialTheme.colorScheme.primary
     Row(
-        modifier = Modifier.padding(all = 2.dp),
+        modifier = Modifier
+            .border(deadspyBorder(), MaterialTheme.shapes.large)
+            .padding(horizontal = 6.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val showIcon = !(showMemory || (showFps && fpsDisplayMode == FpsDisplayMode.CHART))
@@ -120,23 +132,21 @@ private fun GameBallContent(
         AnimatedVisibility(
             visible = showIcon
         ) {
+            // The Deadspy mark inside a ring; the ring closes while the menu is open
+            val sweep by animateFloatAsState(if (opened) 360f else 270f, label = "sweep")
+            val turn by animateFloatAsState(if (opened) 180f else 0f, label = "turn")
             Box(
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(30.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Crossfade(opened) { state ->
-                    Icon(
-                        modifier = Modifier.size(24.dp),
-                        painter = painterResource(
-                            if (state) {
-                                R.drawable.ic_menu_open
-                            } else {
-                                R.drawable.ic_menu
-                            }
-                        ),
-                        contentDescription = null
-                    )
+                Canvas(Modifier.fillMaxSize()) {
+                    drawArc(accent, turn - 45f, sweep, useCenter = false, style = Stroke(2.dp.toPx()))
                 }
+                Image(
+                    painter = painterResource(R.drawable.img_launcher),
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp)
+                )
             }
         }
 
@@ -173,8 +183,10 @@ private fun GameBallContent(
                 } else {
                     Text(
                         modifier = Modifier.padding(end = 4.dp),
-                        text = "FPS: ${fps ?: 0}",
-                        style = MaterialTheme.typography.labelMedium
+                        text = "${fps ?: 0} FPS",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Black,
+                        color = accent
                     )
                 }
             }

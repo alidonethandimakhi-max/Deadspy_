@@ -4,6 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameMillis
@@ -13,9 +16,23 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.lerp
+import com.movtery.zalithlauncher.setting.launcherMMKV
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+
+/** Lets the performance panel freeze the background to save GPU and battery. */
+object DeadspyFx {
+    private const val KEY = "deadspyAnimatedBackground"
+
+    var animated by mutableStateOf(launcherMMKV().getBoolean(KEY, true))
+        private set
+
+    fun update(value: Boolean) {
+        animated = value
+        launcherMMKV().putBoolean(KEY, value)
+    }
+}
 
 /** Looping galaxy: drifting nebulae, a slowly turning spiral, twinkling stars and shooting stars. */
 @Composable
@@ -24,9 +41,10 @@ fun DeadspyGalaxy(
     accent: Color = MaterialTheme.colorScheme.primary,
 ) {
     val time = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
+    val animated = DeadspyFx.animated
+    LaunchedEffect(animated) {
         val start = withFrameMillis { it }
-        while (true) {
+        while (animated) {
             // Only the draw phase reads the value, so nothing recomposes per frame
             withFrameMillis { time.floatValue = ((it - start) % 3_600_000L) / 1000f }
         }

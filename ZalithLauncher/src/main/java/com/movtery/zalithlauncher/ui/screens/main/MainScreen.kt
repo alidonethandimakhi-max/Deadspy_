@@ -18,6 +18,10 @@
 
 package com.movtery.zalithlauncher.ui.screens.main
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.background
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.Image
@@ -183,7 +187,7 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
         ) {
-            if (!(inLauncherScreen && taskRunning && !isTaskMenuExpanded)) {
+            if (!(inLauncherScreen && taskRunning)) {
                 TopBar(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -282,7 +286,18 @@ private fun <E: TitledNavKey> TopBar(
     CompositionLocalProvider(
         LocalContentColor provides contentColor
     ) {
-        ConstraintLayout(modifier = modifier) {
+        val accent = MaterialTheme.colorScheme.primary
+        ConstraintLayout(
+            modifier = modifier
+                .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.22f), Color.Transparent, accent.copy(alpha = 0.12f))))
+                .drawBehind {
+                    val y = size.height - 1.dp.toPx()
+                    drawLine(
+                        Brush.horizontalGradient(listOf(accent, accent.copy(alpha = 0.15f), accent.copy(alpha = 0.6f))),
+                        Offset(0f, y), Offset(size.width, y), 1.5.dp.toPx()
+                    )
+                }
+        ) {
             val (backCenter, title, endButtons) = createRefs()
 
             val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
@@ -386,12 +401,23 @@ private fun <E: TitledNavKey> TopBar(
                         parent
                     }
 
-                    AndroidStringText(
-                        text = titleText,
-                        style = style,
-                        softWrap = softWarp,
-                        maxLines = maxLines
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "//",
+                            style = style,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Black
+                        )
+                        AndroidStringText(
+                            text = titleText,
+                            style = style.copy(fontWeight = FontWeight.Black, letterSpacing = 2.sp),
+                            softWrap = softWarp,
+                            maxLines = maxLines
+                        )
+                    }
                 }
             }
 

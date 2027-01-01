@@ -692,6 +692,7 @@ fun ZalithLauncherTheme(
         MaterialExpressiveTheme(
             colorScheme = currentDisplayScheme,
             motionScheme = MotionScheme.expressive(),
+            shapes = DeadspyShapes,
             typography = AppTypography,
             content = content
         )

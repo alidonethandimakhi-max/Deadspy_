@@ -63,6 +63,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -123,8 +124,8 @@ enum class MenuState {
 fun MenuSubscreen(
     state: MenuState,
     closeScreen: () -> Unit,
-    shape: Shape = RoundedCornerShape(21.0.dp),
-    backgroundColor: Color = Color.Black.copy(alpha = 0.25f),
+    shape: Shape = MaterialTheme.shapes.extraLarge,
+    backgroundColor: Color = Color(0x73010A07),
     content: @Composable ColumnScope.() -> Unit
 ) {
     val visible = state == MenuState.SHOW
@@ -183,8 +184,8 @@ fun MenuSubscreen(
 fun DualMenuSubscreen(
     state: MenuState,
     closeScreen: () -> Unit,
-    shape: Shape = RoundedCornerShape(21.0.dp),
-    backgroundColor: Color = Color.Black.copy(alpha = 0.25f),
+    shape: Shape = MaterialTheme.shapes.extraLarge,
+    backgroundColor: Color = Color(0x73010A07),
     titleHeight: Dp = 48.dp,
     leftMenuTitle: (@Composable BoxScope.() -> Unit)? = null,
     leftMenuContent: @Composable ColumnScope.() -> Unit = {},
@@ -237,8 +238,8 @@ fun DualMenuSubscreen(
                     influencedByBackground = false,
                     modifier = Modifier.fillMaxSize(),
                     colors = CardDefaults.cardColors(
-                        containerColor = backgroundColor(),
-                        contentColor = onBackgroundColor()
+                        containerColor = Color(0xF007140F),
+                        contentColor = Color.White
                     ),
                     content = {
                         leftMenuTitle?.let { titleLayout ->
@@ -274,8 +275,8 @@ fun DualMenuSubscreen(
                     influencedByBackground = false,
                     modifier = Modifier.fillMaxSize(),
                     colors = CardDefaults.cardColors(
-                        containerColor = backgroundColor(),
-                        contentColor = onBackgroundColor()
+                        containerColor = Color(0xF007140F),
+                        contentColor = Color.White
                     ),
                     content = {
                         rightMenuTitle?.let { titleLayout ->
@@ -294,12 +295,14 @@ private fun MenuTitleLayout(
     titleLayout: @Composable BoxScope.() -> Unit,
     height: Dp = 48.dp
 ) {
+    val accent = MaterialTheme.colorScheme.primary
     Surface(
         modifier = Modifier
             .height(height)
-            .fillMaxWidth(),
-        color = cardTitleColor(),
-        contentColor = onCardColor()
+            .fillMaxWidth()
+            .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.34f), Color.Transparent))),
+        color = Color.Transparent,
+        contentColor = Color.White
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -307,7 +310,7 @@ private fun MenuTitleLayout(
             content = titleLayout
         )
     }
-    HorizontalDivider(modifier = Modifier.fillMaxWidth())
+    HorizontalDivider(modifier = Modifier.fillMaxWidth(), thickness = 2.dp, color = accent.copy(alpha = 0.8f))
 }
 
 @Composable

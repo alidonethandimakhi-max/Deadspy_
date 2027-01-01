@@ -24,12 +24,17 @@ jobs:
       CARGO_TARGET_DIR: ${{ github.workspace }}/.local/ci-target
       HORIZON_TELEMETRY_URL: 'off'
     steps:
+      - name: Checkout Deadspy's engine patch
+        uses: actions/checkout@v4
+        with:
+          path: deadspy
+          sparse-checkout: tools
       - name: Cache the built engine
         id: payload
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/payload
-          key: rust-payload-${{ env.STARLING_COMMIT }}-v1
+          key: rust-payload-${{ env.STARLING_COMMIT }}-v2-${{ hashFiles('deadspy/tools/deadspy_rust_patch.py') }}
       - name: Checkout Starling
         if: steps.payload.outputs.cache-hit != 'true'
         run: |
@@ -56,6 +61,7 @@ jobs:
           # Mojang republished the 26.3 version file; fetch the exact one the engine is pinned to
           sed -i "s#lab.download(entry\['url'\], manifest_path, entry\['sha1'\])#lab.download('https://piston-meta.mojang.com/v1/packages/' + pins['manifest_sha1'] + '/26.3.json', manifest_path, pins['manifest_sha1'])#" tools/android_prepare.py
           grep -q "pins\['manifest_sha1'\]" tools/android_prepare.py
+          python3 deadspy/tools/deadspy_rust_patch.py .
           python3 tools/android_prepare.py --java-home "$JAVA_HOME"
           python3 tools/android_build.py --abi arm64-v8a --public --profile release \
             --sdk "$ANDROID_HOME" --java-home "$JAVA_HOME_17_X64" --gradle "$(command -v gradle)" \

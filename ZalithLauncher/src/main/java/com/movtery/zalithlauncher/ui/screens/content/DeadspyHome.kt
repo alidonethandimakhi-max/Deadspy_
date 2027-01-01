@@ -27,12 +27,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -73,8 +71,6 @@ import com.movtery.zalithlauncher.game.account.wardrobe.skin.AccountSkinStore
 import com.movtery.zalithlauncher.game.account.wardrobe.skin.ResolvedAccountSkin
 import com.movtery.zalithlauncher.game.account.wardrobe.skin.toArmModel
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
-import com.movtery.zalithlauncher.setting.GameSettings
-import com.movtery.zalithlauncher.setting.unit.getOrMin
 import com.movtery.zalithlauncher.ui.components.PetModelView
 import com.movtery.zalithlauncher.ui.screens.splash.DeadspyIntroState
 import kotlin.math.cos
@@ -124,6 +120,7 @@ private fun HomeContent(nav: DeadspyNav) {
     val accent = if (rust) RustAccent else MaterialTheme.colorScheme.primary
     var showRustSettings by remember { mutableStateOf(false) }
     var showEmotes by remember { mutableStateOf(false) }
+    var showPerformance by remember { mutableStateOf(false) }
 
     val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
     val skinRevision by AccountSkinStore.revision.collectAsStateWithLifecycle()
@@ -158,7 +155,10 @@ private fun HomeContent(nav: DeadspyNav) {
             modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Header(rust, accent, nav, ::switchEdition, { showEmotes = true })
+            Header(
+                rust, accent, nav, ::switchEdition, { showEmotes = true }, { showPerformance = true },
+                { if (rust) showRustSettings = true else nav.settings() }
+            )
 
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(
@@ -168,7 +168,6 @@ private fun HomeContent(nav: DeadspyNav) {
                     SideItem(R.drawable.ic_home_filled, "Home", accent, selected = true) {}
                     if (rust) {
                         SideItem(R.drawable.ic_settings_filled, "Rust Settings", accent) { showRustSettings = true }
-                        SideItem(R.drawable.ic_coffee_filled, "Java Edition", accent) { switchEdition() }
                     } else {
                         SideItem(R.drawable.ic_package_2_outlined, "Versions", accent, onClick = nav.versions)
                         SideItem(R.drawable.ic_extension_outlined, "Mods", accent, onClick = nav.mods)
@@ -228,22 +227,6 @@ private fun HomeContent(nav: DeadspyNav) {
                             }
                         }
                     }
-
-                    Row(Modifier.height(52.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val cell = Modifier.weight(1f).fillMaxHeight()
-                        if (rust) {
-                            Stat(accent, R.drawable.ic_build_filled, "Engine", "Rust", cell) { showRustSettings = true }
-                            Stat(accent, R.drawable.ic_videogame_asset_outlined, "Renderer", "Vulkan", cell) { showRustSettings = true }
-                            Stat(accent, R.drawable.ic_android_filled, "Needs", "Android 9+", cell) { showRustSettings = true }
-                        } else {
-                            val java = if (GameSettings.autoPickJavaRuntime.state) "Auto"
-                                else GameSettings.javaRuntime.state.ifEmpty { "Auto" }
-                            val memory = GameSettings.ramAllocation.state ?: GameSettings.ramAllocation.getOrMin()
-                            Stat(accent, R.drawable.ic_coffee_filled, "Java Runtime", java, cell, nav.settings)
-                            Stat(accent, R.drawable.ic_image_filled, "Graphics", "Renderer & video", cell, nav.settings)
-                            Stat(accent, R.drawable.ic_dashboard_outlined, "Memory", "$memory MB", cell, nav.settings)
-                        }
-                    }
                 }
             }
 
@@ -295,30 +278,16 @@ private fun HomeContent(nav: DeadspyNav) {
         }
     }
 
+    if (showPerformance) {
+        DeadspyPerformanceDialog { showPerformance = false }
+    }
+
     if (showEmotes) {
         DeadspyEmoteWheel(skin?.bytes, cape, skin?.model?.toArmModel(), onClose = { showEmotes = false })
     }
 
     if (showRustSettings) {
-        AlertDialog(
-            onDismissRequest = { showRustSettings = false },
-            title = { Text("Rust Edition settings") },
-            text = {
-                Text(
-                    "Video, controls and sign-in are set inside the Rust game's own menu. " +
-                        "It keeps its worlds and accounts separate from Java. " +
-                        "Needs Android 9+, Vulkan and a Minecraft: Java Edition account. " +
-                        "Forge and Fabric mods do not work here.\n\n" +
-                        "Engine: Starling / Horizon Android by its community authors (MIT licence)."
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showRustSettings = false; context.launchRustEdition() }) {
-                    Text("Open Rust menu")
-                }
-            },
-            dismissButton = { TextButton(onClick = { showRustSettings = false }) { Text("Close") } }
-        )
+        DeadspyRustSettings { showRustSettings = false }
     }
 }
 
@@ -329,6 +298,8 @@ private fun Header(
     nav: DeadspyNav,
     onSwitch: () -> Unit,
     onEmotes: () -> Unit,
+    onPerformance: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     Row(
@@ -353,6 +324,7 @@ private fun Header(
             }
         }
         TextTile("★", accent, onEmotes)
+        if (!rust) TextTile("⚡", accent, onPerformance)
         TextTile("◐", accent) {
             android.widget.Toast.makeText(context, nextDeadspyTheme(), android.widget.Toast.LENGTH_SHORT).show()
         }
@@ -360,7 +332,7 @@ private fun Header(
         IconTile(R.drawable.ic_folder_filled, accent, 38.dp, nav.files)
         IconTile(R.drawable.ic_group_filled, accent, 38.dp, nav.multiplayer)
         IconTile(R.drawable.ic_download_2_filled, accent, 38.dp, nav.download)
-        IconTile(R.drawable.ic_settings_filled, accent, 38.dp, nav.settings)
+        IconTile(R.drawable.ic_settings_filled, accent, 38.dp, onSettings)
     }
 }
 
@@ -521,22 +493,6 @@ private fun TextTile(symbol: String, accent: Color, onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun Stat(accent: Color, icon: Int, title: String, value: String, modifier: Modifier, onClick: () -> Unit) {
-    Glass(accent, modifier, onClick) {
-        Row(
-            Modifier.padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(painterResource(icon), null, Modifier.size(22.dp), tint = accent)
-            Column {
-                Label(title, 10, color = Color.White.copy(alpha = 0.6f))
-                Label(value, 13, bold = true)
-            }
-        }
-    }
-}
 
 /** Big glowing button with a light sweeping across it. */
 @Composable
