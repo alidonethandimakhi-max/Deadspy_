@@ -120,6 +120,7 @@ private fun HomeContent(nav: DeadspyNav) {
     val accent = if (rust) RustAccent else MaterialTheme.colorScheme.primary
     var showRustSettings by remember { mutableStateOf(false) }
     var showEmotes by remember { mutableStateOf(false) }
+    var showRustDownload by remember { mutableStateOf(false) }
     var showPerformance by remember { mutableStateOf(false) }
 
     val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
@@ -223,7 +224,11 @@ private fun HomeContent(nav: DeadspyNav) {
                                 }
                             }
                             PlayButton(accent) {
-                                if (rust) context.launchRustEdition() else nav.play()
+                                when {
+                                    !rust -> nav.play()
+                                    DeadspyRustInstall.ready(context) -> context.launchRustEdition()
+                                    else -> showRustDownload = true
+                                }
                             }
                         }
                     }
@@ -284,6 +289,10 @@ private fun HomeContent(nav: DeadspyNav) {
 
     if (showEmotes) {
         DeadspyEmoteWheel(skin?.bytes, cape, skin?.model?.toArmModel(), onClose = { showEmotes = false })
+    }
+
+    if (showRustDownload) {
+        DeadspyRustDownloadDialog(onClose = { showRustDownload = false }) { context.launchRustEdition() }
     }
 
     if (showRustSettings) {
