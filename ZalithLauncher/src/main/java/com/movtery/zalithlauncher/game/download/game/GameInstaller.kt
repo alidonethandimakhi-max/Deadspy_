@@ -576,8 +576,8 @@ class GameInstaller(
         // Deadspy Client
         if (info.deadspyClient && info.fabric != null) {
             addTask(
-                title = androidText("Deadspy Client mods"),
-                task = DeadspyClient.modsTask(info.gameVersion, tempModsDir, info.fabricAPI != null)
+                title = androidText("Specter Client mods"),
+                task = DeadspyClient.modsTask(context, info.gameVersion, tempModsDir, info.fabricAPI != null)
             )
         }
 

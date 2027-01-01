@@ -3,6 +3,7 @@ package com.movtery.zalithlauncher.game.download.game
 import android.content.Context
 import com.movtery.zalithlauncher.coroutine.Task
 import java.io.File
+import java.io.FileNotFoundException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -15,20 +16,47 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Deadspy Client: Fabric plus a set of performance and quality-of-life mods from Modrinth,
+ * Specter Client: Fabric plus the FPS, PvP and survival mods the player picks, from Modrinth,
  * and a resource pack that gives the game's menus the launcher's look.
  * Every mod is picked for the Minecraft version being installed; ones without a build for it are left out.
  */
 object DeadspyClient {
-    private const val PACK_NAME = "DeadspyClient.zip"
+    private const val PACK_NAME = "SpecterClient.zip"
 
-    private val mods = listOf(
-        "fabric-api",
-        // speed
-        "sodium", "lithium", "ferrite-core", "entityculling", "immediatelyfast", "moreculling", "dynamic-fps",
-        // comfort
-        "modmenu", "sodium-extra", "reeses-sodium-options", "zoomify", "appleskin", "betterf3",
+    /** One switch on the client's feature list; [slugs] are its Modrinth projects. */
+    class Feature(
+        val id: String,
+        val group: String,
+        val name: String,
+        val about: String,
+        val slugs: List<String>,
+        val default: Boolean = true,
     )
+
+    val features = listOf(
+        Feature("speed", "FPS", "FPS boost", "Sodium, Lithium and culling mods", listOf("sodium", "lithium", "ferrite-core", "entityculling", "immediatelyfast", "moreculling")),
+        Feature("idle", "FPS", "Battery saver", "Lower FPS while the game is not in use", listOf("dynamic-fps")),
+        Feature("video", "FPS", "Extra video settings", "More switches in the video menu", listOf("sodium-extra", "reeses-sodium-options")),
+        Feature("pvp", "PvP", "PvP HUD and menu", "AxolotlClient: keystrokes, CPS, FPS, ping, armor, potions, crosshair, zoom, fullbright", listOf("axolotlclient")),
+        Feature("bright", "PvP", "Fullbright", "Gamma Utils: press G to see in the dark", listOf("gamma-utils")),
+        Feature("zoom", "PvP", "Zoomify", "Only needed if you turn the PvP menu off", listOf("zoomify"), default = false),
+        Feature("map", "Survival", "Minimap and world map", "Xaero's maps with waypoints", listOf("xaeros-minimap", "xaeros-world-map")),
+        Feature("look", "Survival", "Block and mob info", "Jade shows what you are looking at", listOf("jade")),
+        Feature("food", "Survival", "Food values", "AppleSkin hunger and saturation", listOf("appleskin")),
+        Feature("inventory", "Survival", "Inventory helpers", "Mouse Tweaks and shulker box preview", listOf("mouse-tweaks", "shulkerboxtooltip")),
+        Feature("f3", "Survival", "Clean F3 screen", "BetterF3", listOf("betterf3")),
+    )
+
+    private fun prefs(context: Context) = context.getSharedPreferences("deadspy_client", Context.MODE_PRIVATE)
+
+    fun isOn(context: Context, feature: Feature) = prefs(context).getBoolean(feature.id, feature.default)
+
+    fun setOn(context: Context, feature: Feature, on: Boolean) {
+        prefs(context).edit().putBoolean(feature.id, on).apply()
+    }
+
+    private fun selected(context: Context) =
+        listOf("fabric-api", "modmenu") + features.filter { isOn(context, it) }.flatMap { it.slugs }
 
     private fun fetch(url: String): String = open(url).inputStream.bufferedReader().use { it.readText() }
 
@@ -48,12 +76,12 @@ object DeadspyClient {
     }
 
     /** Downloads the mods into [modsDir]. Jars already there (a hand picked Fabric API) are kept. */
-    fun modsTask(gameVersion: String, modsDir: File, hasFabricApi: Boolean) = Task.runTask(
+    fun modsTask(context: Context, gameVersion: String, modsDir: File, hasFabricApi: Boolean) = Task.runTask(
         id = "DeadspyClient.Mods",
         dispatcher = Dispatchers.IO,
         task = { task ->
             modsDir.mkdirs()
-            val queue = ArrayDeque(mods.filterNot { hasFabricApi && it == "fabric-api" })
+            val queue = ArrayDeque(selected(context).filterNot { hasFabricApi && it == "fabric-api" })
             val done = mutableSetOf<String>()
             if (hasFabricApi) done += "P7dR8mSH" // Fabric API's Modrinth id
             var handled = 0
@@ -62,7 +90,12 @@ object DeadspyClient {
                 val project = queue.removeFirst()
                 task.updateProgress(handled.toFloat() / (handled + queue.size + 1))
                 handled++
-                val version = versionFor(project, gameVersion) ?: continue
+                // A project Modrinth does not know is left out, like one without a build for this version
+                val version = try {
+                    versionFor(project, gameVersion)
+                } catch (_: FileNotFoundException) {
+                    null
+                } ?: continue
                 if (!done.add(version.getString("project_id"))) continue
 
                 val required = version.optJSONArray("dependencies")
@@ -104,7 +137,7 @@ object DeadspyClient {
         val format = version.optInt("resource_major", version.optInt("resource", 0))
         if (format == 0) return
 
-        val pack = JSONObject().put("description", "Deadspy Client")
+        val pack = JSONObject().put("description", "Specter Client")
         // 25w31a (format 65) replaced pack_format with a range
         if (format >= 65) pack.put("min_format", format).put("max_format", format)
         else pack.put("pack_format", format)

@@ -18,6 +18,7 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.download.game
 
+import androidx.compose.material3.TextButton
 import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.Arrangement
@@ -725,7 +726,7 @@ private fun AutoChangeVersionName(
         }
 
         val client = currentAddon.deadspyClient.value && currentAddon.fabricVersion.value != null
-        changeValue(if (client) "$gameVersion Deadspy Client" else "$gameVersion $modloaderValue")
+        changeValue(if (client) "$gameVersion Specter Client" else "$gameVersion $modloaderValue")
     }
 }
 
@@ -738,6 +739,7 @@ private fun DeadspyClientCard(
     modifier: Modifier = Modifier,
     onChange: (Boolean) -> Unit,
 ) {
+    var showFeatures by remember { mutableStateOf(false) }
     BackgroundCard(modifier = modifier.fillMaxWidth(), onClick = { onChange(!checked) }, enabled = ready) {
         Row(
             modifier = Modifier.padding(all = 12.dp),
@@ -746,17 +748,19 @@ private fun DeadspyClientCard(
         ) {
             Image(painterResource(R.drawable.img_launcher), null, Modifier.size(40.dp))
             Column(Modifier.weight(1f)) {
-                Text("Deadspy Client", style = MaterialTheme.typography.titleMedium)
+                Text("Specter Client", style = MaterialTheme.typography.titleMedium)
                 Text(
                     when {
                         !ready -> "Loading Fabric versions..."
                         checked -> "Fabric $fabricVersion. Change it in the Fabric list below."
-                        else -> "Performance mods, mod menu, zoom and the Deadspy look"
+                        else -> "FPS boost, PvP HUD, fullbright, minimap and more"
                     },
                     style = MaterialTheme.typography.bodySmall
                 )
             }
+            TextButton(onClick = { showFeatures = true }) { Text("Features") }
             Switch(checked = checked, onCheckedChange = onChange, enabled = ready)
         }
     }
+    if (showFeatures) SpecterFeaturesDialog(onClose = { showFeatures = false })
 }

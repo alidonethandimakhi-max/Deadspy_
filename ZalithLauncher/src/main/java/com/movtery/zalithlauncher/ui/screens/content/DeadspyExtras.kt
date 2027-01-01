@@ -6,69 +6,16 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.runtime.withFrameMillis
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import com.movtery.petlib.ArmModel
 import com.movtery.petlib.PetAnimation
-import com.movtery.petlib.PetTapReaction
-import com.movtery.zalithlauncher.ui.components.PetModelView
 import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlinx.coroutines.delay
-
-private val emotes = listOf(
-    "6-7" to PetAnimation.SixSeven,
-    "Wave" to PetAnimation.Wave,
-    "Dance" to PetAnimation.Dance,
-    "Walk" to PetAnimation.Walking,
-    "Jump" to PetAnimation.Jump,
-    "Cheer" to PetAnimation.Cheer,
-    "Bow" to PetAnimation.Bow,
-    "Nod" to PetAnimation.Nod,
-    "Power Up" to PetAnimation.PowerUp,
-    "Void" to PetAnimation.Void,
-    "UI Galaxy" to PetAnimation.Galaxy,
-    "Spin" to PetAnimation.Spin,
-    "Dab" to PetAnimation.Dab,
-    "Floss" to PetAnimation.Floss,
-    "Clap" to PetAnimation.Clap,
-    "Sit" to PetAnimation.Sit,
-)
-
-private const val PAGE = 8
 
 /** The emote chosen in the wheel, performed by the player model on the home screen. */
 object DeadspyEmote {
@@ -127,156 +74,6 @@ fun DeadspyAura(emote: PetAnimation, time: Float, modifier: Modifier) {
                     color.copy(alpha = 0.85f), unit * (0.006f + seed * 0.012f),
                     center + Offset(cos(angle) * radius, sin(angle) * radius * 0.6f)
                 )
-            }
-        }
-    }
-}
-
-@Composable
-fun DeadspyEmoteWheel(
-    skin: ByteArray?,
-    cape: ByteArray?,
-    arm: ArmModel?,
-    onClose: () -> Unit,
-) {
-    var selected by remember {
-        mutableStateOf(emotes.indexOfFirst { it.second == DeadspyEmote.current }.coerceAtLeast(0))
-    }
-    var auto by remember { mutableStateOf(false) }
-    var page by remember { mutableStateOf(0) }
-    var time by remember { mutableStateOf(0f) }
-    LaunchedEffect(Unit) {
-        val start = withFrameMillis { it }
-        while (true) {
-            withFrameMillis { time = (it - start) / 1000f }
-        }
-    }
-    LaunchedEffect(auto) {
-        while (auto) {
-            delay(3000)
-            selected = (selected + 1) % emotes.size
-            page = selected / PAGE
-            DeadspyEmote.current = emotes[selected].second
-        }
-    }
-    val scheme = MaterialTheme.colorScheme
-    val glass = scheme.surfaceContainer.copy(alpha = 0.9f)
-    val edge = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.45f))
-
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(0.9f).fillMaxHeight(0.9f),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                shape = RoundedCornerShape(24.dp),
-                color = glass,
-                border = edge
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("EMOTES", fontWeight = FontWeight.Black, color = scheme.primary)
-                    val emote = emotes[selected].second
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        DeadspyAura(emote, time, Modifier.fillMaxSize())
-                        PetModelView(
-                            modifier = Modifier.fillMaxSize(),
-                            skin = skin,
-                            cape = cape,
-                            arm = arm,
-                            yaw = if (emote == PetAnimation.Spin) time * 7f else 0.4f,
-                            animation = emote,
-                            tapReaction = PetTapReaction.None,
-                            gazeEnabled = false,
-                            safeArea = 0.dp
-                        )
-                    }
-                    Text(emotes[selected].first, style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(onClick = { auto = true }) {
-                            Text(if (auto) "● Auto" else "Auto")
-                        }
-                        FilledTonalButton(onClick = { auto = false }) {
-                            Text(if (auto) "Loop" else "● Loop")
-                        }
-                        FilledTonalButton(
-                            onClick = {
-                                auto = false
-                                DeadspyEmote.current = PetAnimation.Idle
-                                onClose()
-                            }
-                        ) { Text("Stop") }
-                    }
-                }
-            }
-            BoxWithConstraints(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                contentAlignment = Alignment.Center
-            ) {
-                val wheel = minOf(maxWidth, maxHeight)
-                val item = wheel * 0.22f
-                val ring = scheme.primary.copy(alpha = 0.3f)
-                Box(
-                    modifier = Modifier.size(wheel).background(glass, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val radius = size.minDimension / 2f
-                        drawCircle(ring, radius, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
-                        repeat(PAGE) { i ->
-                            val a = Math.toRadians(i * 45.0 - 67.5)
-                            val dir = Offset(cos(a).toFloat(), sin(a).toFloat())
-                            drawLine(ring, center + dir * (radius * 0.36f), center + dir * radius, 1.dp.toPx())
-                        }
-                    }
-                    emotes.drop(page * PAGE).take(PAGE).forEachIndexed { slot, (name, _) ->
-                        val i = slot
-                        val a = Math.toRadians(i * 45.0 - 90.0)
-                        val index = page * PAGE + slot
-                        Surface(
-                            onClick = {
-                                auto = false
-                                selected = index
-                                DeadspyEmote.current = emotes[index].second
-                            },
-                            modifier = Modifier
-                                .offset {
-                                    val r = wheel.toPx() * 0.35f
-                                    androidx.compose.ui.unit.IntOffset(
-                                        (cos(a) * r).toFloat().roundToInt(),
-                                        (sin(a) * r).toFloat().roundToInt()
-                                    )
-                                }
-                                .size(item),
-                            shape = CircleShape,
-                            color = if (index == selected) scheme.primaryContainer else glass
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(name, style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                    }
-                    Surface(
-                        onClick = onClose,
-                        modifier = Modifier.size(wheel * 0.3f),
-                        shape = CircleShape,
-                        color = glass,
-                        border = edge
-                    ) {
-                        Box(contentAlignment = Alignment.Center) { Text("✕ CLOSE") }
-                    }
-                }
-                FilledTonalButton(
-                    onClick = { page = 1 - page },
-                    modifier = Modifier.align(Alignment.BottomEnd)
-                ) { Text(if (page == 0) "Next ›" else "‹ Prev") }
             }
         }
     }

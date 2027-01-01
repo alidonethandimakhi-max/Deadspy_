@@ -22,7 +22,6 @@ import kotlin.math.sqrt
 
 private const val FLOOR = 3.2f
 private const val TRAVEL = 22f
-private const val STEVE_Z = 8f
 private const val TITLE_Z = 9f
 private const val CELL = 0.34f
 
@@ -55,11 +54,6 @@ private val font = mapOf(
 
 private const val TITLE = "DEADSPY"
 
-private val Skin = Color(0xFFB9855F)
-private val Hair = Color(0xFF3A2616)
-private val Shirt = Color(0xFF0FA3A3)
-private val Pants = Color(0xFF3F3C9E)
-private val Shoe = Color(0xFF5B5B66)
 
 private fun hash(a: Int, b: Int, c: Int): Float {
     var h = a * 374761393 + b * 668265263 + c * 1274126177
@@ -160,24 +154,68 @@ class IntroScene {
         faces.clear()
     }
 
+    /** The film in three acts: the emblem in the dark, the name building, the flight through the cave. */
     fun draw(scope: DrawScope, t: Float) = with(scope) {
         focal = minOf(size.height * 0.95f, size.width * 0.5f)
         cx = size.width / 2f
         cy = size.height / 2f
-        val fly = step(t, BREAK_AT, FLY_UNTIL - BREAK_AT)
-        camZ = TRAVEL * fly
-        val wobble = 1f - fly
-        camX = sin(t * 2.3f) * 0.9f * wobble
-        camY = cos(t * 1.9f) * 0.6f * wobble
-        // A small kick of the camera each time a letter lands
-        for (i in TITLE.indices) {
-            val since = t - (FLY_UNTIL + LETTERS_EVERY * i + 0.34f)
-            if (since in 0f..0.22f) camY += sin(since * 60f) * 0.07f * (1f - since / 0.22f)
+        camX = 0f
+        camY = 0f
+        camZ = 0f
+        when {
+            t < BURST_AT -> emblem(t)
+            t < CAVE_AT -> {
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(Color(0xFF0F9D6E), Color(0xFF065F46), Color(0xFF021C15)),
+                        center, size.width * 0.65f
+                    )
+                )
+                title(t, BURST_AT + 0.2f, 0.18f, TITLE_Z, -1.5f, fly = true)
+            }
+            else -> {
+                val fly = step(t, CAVE_AT, FLY_TIME)
+                camZ = TRAVEL * fly
+                val wobble = 1f - fly
+                camX = sin(t * 2.3f) * 0.9f * wobble
+                camY = cos(t * 1.9f) * 0.6f * wobble
+                // A small kick of the camera each time a letter lands
+                for (i in TITLE.indices) {
+                    val since = t - (CAVE_AT + FLY_TIME - 0.3f + 0.16f * i + 0.32f)
+                    if (since in 0f..0.2f) camY += sin(since * 60f) * 0.07f * (1f - since / 0.2f)
+                }
+                cave(t)
+                title(t, CAVE_AT + FLY_TIME - 0.3f, 0.16f, TRAVEL + TITLE_Z, -2.6f, fly = false)
+            }
         }
+        // White flashes between the acts
+        val flash = max(1f - abs(t - BURST_AT) / 0.25f, 1f - abs(t - CAVE_AT) / 0.25f)
+        if (flash > 0f) drawRect(Color.White.copy(alpha = flash.coerceIn(0f, 1f)))
+    }
 
-        cave(t)
-        title(t)
-        hero(t)
+    /** A wall of blocks carrying the D, and one small block that hops up to it and lights the fuse. */
+    private fun DrawScope.emblem(t: Float) {
+        camZ = step(t, 0f, BURST_AT) * 1.2f
+        val glow = step(t, 0.2f, 1.4f)
+        val charge = step(t, BURST_AT - 0.7f, 0.6f)
+        val rows = font.getValue('D')
+        val size = 0.8f
+        for (row in 0 until 9) {
+            for (column in 0 until 7) {
+                val letter = row in 1..7 && column in 1..5 && rows[row - 1][column - 1] == '1'
+                val base = if (letter) Color(0xFF6EE7B7) else Color(0xFF064E3B)
+                val lit = (if (letter) glow else glow * (0.55f + 0.3f * hash(row, column, 3)))
+                val color = lerp(base, Color.White, charge * if (letter) 1f else 0.5f)
+                block(-2.8f + column * size, FLOOR - (9 - row) * size, 9f, size * 0.95f, size * 0.95f, 0.8f, color, lit)
+            }
+        }
+        val walk = step(t, 0.5f, 1.5f)
+        val hop = abs(sin(walk * PI.toFloat() * 4f)) * 0.5f
+        val x = mix(-7f, -4.2f, walk)
+        val body = lerp(Color(0xFF34D399), Color.White, charge)
+        block(x, FLOOR - 0.6f - hop, 7.5f, 0.6f, 0.6f, 0.6f, body, 0.4f + charge)
+        block(x + 0.08f, FLOOR - 1.1f - hop, 7.55f, 0.44f, 0.44f, 0.44f, body, 0.6f + charge)
+        flush()
     }
 
     private fun DrawScope.cave(t: Float) {
@@ -239,22 +277,25 @@ class IntroScene {
 
     private fun letterLeft(index: Int): Float = -TITLE.length * 6f * CELL / 2f + index * 6f * CELL + CELL / 2f
 
-    private fun DrawScope.title(t: Float) {
-        val z = TRAVEL + TITLE_Z
+    /** The name assembling from loose blocks, one letter after another. */
+    private fun DrawScope.title(t: Float, first: Float, every: Float, z: Float, top: Float, fly: Boolean) {
         TITLE.forEachIndexed { i, letter ->
-            val start = FLY_UNTIL + LETTERS_EVERY * i
-            if (t < start) return@forEachIndexed
+            val start = first + every * i
+            if (t < start && !fly) return@forEachIndexed
             val rows = font.getValue(letter)
             rows.forEachIndexed { row, line ->
                 line.forEachIndexed cells@{ column, mark ->
                     if (mark != '1') return@cells
                     val delay = hash(i, row, column) * 0.14f
-                    val p = step(t, start + delay, 0.32f)
+                    val p = step(t, start + delay, if (fly) 0.7f else 0.32f)
                     val scatter = 1f - p
-                    val x = letterLeft(i) + column * CELL + (hash(row, column, i) - 0.5f) * 5f * scatter
-                    val y = -3.7f + row * CELL + (FLOOR - 0.5f - (-3.7f)) * scatter * hash(column, i, row)
-                    val shine = (1f - abs((t - BUILD_UNTIL - 0.2f) * 14f - (i * 6 + column) * 0.4f) / 2.5f).coerceAtLeast(0f)
-                    val color = lerp(lerp(Color(0xFF6EE7B7), Color(0xFF059669), row / 6f), Color.White, max(shine, scatter * 0.7f))
+                    // Loose blocks tumble all over the screen before they snap home
+                    val spread = if (fly) 12f else 5f
+                    val drift = if (fly) sin(t * 3f + i * 5 + row + column * 2) * 0.4f * scatter else 0f
+                    val x = letterLeft(i) + column * CELL + (hash(row, column, i) - 0.5f) * spread * scatter + drift
+                    val y = top + row * CELL + (hash(column, i, row) - 0.5f) * spread * 0.6f * scatter + drift
+                    val shine = (1f - abs((t - (first + every * 7 + 0.5f)) * 14f - (i * 6 + column) * 0.4f) / 2.5f).coerceAtLeast(0f)
+                    val color = lerp(lerp(Color(0xFFD1FAE5), Color(0xFF34D399), row / 6f), Color.White, max(shine, scatter * 0.6f))
                     block(x, y, z - scatter * 3f, CELL * 0.96f, CELL * 0.96f, CELL * 1.6f, color, 1f)
                 }
             }
@@ -262,134 +303,9 @@ class IntroScene {
         flush()
     }
 
-    /**
-     * One limb or body part. Sizes are in skin pixels with the origin between the feet;
-     * the part swings around [pivot] (forward/back by [swing], sideways by [lift]).
-     */
-    private fun part(
-        origin: V,
-        yaw: Float,
-        pivot: V,
-        from: V,
-        to: V,
-        color: Color,
-        swing: Float = 0f,
-        lift: Float = 0f,
-        decals: List<Pair<FloatArray, Color>> = emptyList(),
-    ) {
-        val unit = 0.112f
-        fun rotate(v: V): V {
-            val x1 = v.x * cos(lift) - v.y * sin(lift)
-            val y1 = v.x * sin(lift) + v.y * cos(lift)
-            val y2 = y1 * cos(swing) - v.z * sin(swing)
-            val z2 = y1 * sin(swing) + v.z * cos(swing)
-            return V(x1, y2, z2)
-        }
-        fun turn(v: V) = V(v.x * cos(yaw) + v.z * sin(yaw), v.y, -v.x * sin(yaw) + v.z * cos(yaw))
-        val corners = Array(8) { i ->
-            val local = rotate(
-                V(
-                    if (i and 1 != 0) to.x else from.x,
-                    if (i and 2 != 0) to.y else from.y,
-                    if (i and 4 != 0) to.z else from.z
-                )
-            )
-            val body = turn(V(pivot.x + local.x, pivot.y + local.y, pivot.z + local.z))
-            V(origin.x + body.x * unit, origin.y + body.y * unit, origin.z + body.z * unit)
-        }
-        addBox(corners, color, 1f, { turn(rotate(it)) }, decals)
-    }
-
-    /** The runner: legs and arms swing while he moves, he punches each letter, then waves. */
-    private fun DrawScope.hero(t: Float) {
-        val enter = FLY_UNTIL - 1.1f
-        if (t < enter) return
-
-        fun under(i: Int) = letterLeft(i) + 2.5f * CELL
-        // Where he is: run in, hop letter to letter, then walk back to the middle
-        val x = when {
-            t < FLY_UNTIL -> mix(-11f, under(0), step(t, enter, 1.1f))
-            t < BUILD_UNTIL -> {
-                val slot = ((t - FLY_UNTIL) / LETTERS_EVERY).toInt().coerceIn(0, TITLE.length - 1)
-                val into = (t - FLY_UNTIL) - slot * LETTERS_EVERY
-                if (slot < TITLE.length - 1) mix(under(slot), under(slot + 1), step(into, 0.2f, LETTERS_EVERY - 0.2f))
-                else under(slot)
-            }
-            else -> mix(under(TITLE.length - 1), 0f, step(t, BUILD_UNTIL, 0.6f))
-        }
-        val waving = t >= WAVE_AT
-        val running = !waving
-        val stride = if (running) sin(t * 13f) else 0f
-
-        var punch = 0f
-        var jump = 0f
-        if (t >= FLY_UNTIL && t < BUILD_UNTIL) {
-            val into = (t - FLY_UNTIL) % LETTERS_EVERY
-            if (into < 0.3f) {
-                punch = sin(into / 0.3f * PI.toFloat())
-                jump = punch * 0.55f
-            }
-        }
-        if (waving) jump = abs(sin((t - WAVE_AT) * 5f)) * 0.7f * (1f - step(t, WAVE_AT + 1.2f, 0.4f))
-
-        // Side-on while running so the legs read clearly, front-on to greet
-        val yaw = when {
-            t < BUILD_UNTIL -> -1.15f + punch * 0.85f
-            t < BUILD_UNTIL + 0.6f -> 1.15f
-            else -> mix(1.15f, 0f, step(t, BUILD_UNTIL + 0.6f, 0.25f))
-        }
-        val origin = V(x, FLOOR - jump, TRAVEL + STEVE_Z)
-
-        // Shadow
-        val ground = project(V(x, FLOOR, TRAVEL + STEVE_Z))
-        val wide = focal * 1.5f / STEVE_Z * (1f - jump * 0.4f)
-        drawOval(
-            Color.Black.copy(alpha = 0.5f),
-            ground - Offset(wide / 2f, wide * 0.12f),
-            androidx.compose.ui.geometry.Size(wide, wide * 0.24f)
-        )
-
-        val leg = stride * 0.85f
-        part(origin, yaw, V(-2f, -12f, 0f), V(-2f, 0f, -2f), V(2f, 9f, 2f), Pants, swing = leg)
-        part(origin, yaw, V(-2f, -12f, 0f), V(-2f, 9f, -2f), V(2f, 12f, 2f), Shoe, swing = leg)
-        part(origin, yaw, V(2f, -12f, 0f), V(-2f, 0f, -2f), V(2f, 9f, 2f), Pants, swing = -leg)
-        part(origin, yaw, V(2f, -12f, 0f), V(-2f, 9f, -2f), V(2f, 12f, 2f), Shoe, swing = -leg)
-
-        part(origin, yaw, V(0f, -12f, 0f), V(-4f, -12f, -2f), V(4f, 0f, 2f), Shirt)
-
-        val wave = if (waving) step(t, WAVE_AT, 0.25f) else 0f
-        // Right arm punches upward; both arms go up to greet. Negative swing is forward.
-        val rightSwing = if (punch > 0f) -punch * 3.0f else stride * 0.9f
-        val leftSwing = -stride * 0.9f
-        val rightLift = wave * (2.6f + sin(t * 11f) * 0.4f)
-        val leftLift = -wave * (2.6f - sin(t * 11f) * 0.4f)
-        listOf(
-            Triple(-6f, rightSwing * (1f - wave), rightLift),
-            Triple(6f, leftSwing * (1f - wave), leftLift)
-        ).forEach { (shoulder, swing, lift) ->
-            part(origin, yaw, V(shoulder, -22f, 0f), V(-2f, -2f, -2f), V(2f, 3f, 2f), Shirt, swing, lift)
-            part(origin, yaw, V(shoulder, -22f, 0f), V(-2f, 3f, -2f), V(2f, 10f, 2f), Skin, swing, lift)
-        }
-
-        val face = listOf(
-            floatArrayOf(0f, 0f, 1f, 0.25f) to Hair,
-            floatArrayOf(0.125f, 0.5f, 0.25f, 0.625f) to Color.White,
-            floatArrayOf(0.25f, 0.5f, 0.375f, 0.625f) to Color(0xFF4B3FB0),
-            floatArrayOf(0.625f, 0.5f, 0.75f, 0.625f) to Color(0xFF4B3FB0),
-            floatArrayOf(0.75f, 0.5f, 0.875f, 0.625f) to Color.White,
-            floatArrayOf(0.375f, 0.625f, 0.625f, 0.75f) to Color(0xFF8A5A3E),
-            floatArrayOf(0.25f, 0.75f, 0.75f, 0.875f) to Color(0xFF5A3620),
-        )
-        part(origin, yaw, V(0f, -24f, 0f), V(-4f, -8f, -4f), V(4f, 0f, 4f), Skin, decals = face)
-        part(origin, yaw, V(0f, -24f, 0f), V(-4.2f, -8.6f, -4.2f), V(4.2f, -7.9f, 4.2f), Hair)
-        flush()
-    }
-
-    private companion object {
-        const val BREAK_AT = 1.4f
-        const val FLY_UNTIL = 4.0f
-        const val LETTERS_EVERY = 0.46f
-        const val BUILD_UNTIL = FLY_UNTIL + LETTERS_EVERY * 7
-        const val WAVE_AT = BUILD_UNTIL + 0.85f
+    companion object {
+        const val BURST_AT = 2.8f
+        const val CAVE_AT = 5.8f
+        const val FLY_TIME = 2.4f
     }
 }
