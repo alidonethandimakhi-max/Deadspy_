@@ -180,12 +180,8 @@ fun DeadspyRustSettings(onClose: () -> Unit) {
                     }
 
                     Section("Controls") {
-                        var result by remember { mutableStateOf("") }
-                        FilledTonalButton(onClick = { result = copyControlsToRust(context) }) {
-                            Text("Use my Deadspy controls")
-                        }
                         Text(
-                            result.ifEmpty { "Copies your key and mouse buttons into the Rust game. Do it again after editing the layout." },
+                            "Your Deadspy control layout is used in the game. Open the FPS button to switch or edit it.",
                             fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f)
                         )
                     }

@@ -124,3 +124,180 @@ pub extern "system" fn Java_dev_horizon_android_DeadspyEngine_install(
 """)
 print("deadspy installer added")
 
+
+# 5. Deadspy's own controls over the running game (DeadspyRustHud): input in, state out.
+game_root = pathlib.Path(sys.argv[1]) / "crates/horizon-client/src"
+
+patch(
+    "game/control.rs",
+    "    pub(super) fn poll_control(&mut self, event_loop: &dyn EventLoopCtl) {\n",
+    """    #[cfg(target_os = "android")]
+    fn deadspy_frame(&mut self, event_loop: &dyn EventLoopCtl) {
+        let playing = self.title.is_none() && self.screen == Screen::Playing && !self.dialog_open();
+        crate::deadspy_hud::frame(playing, self.frames as u64);
+        for (kind, a, x, y) in crate::deadspy_hud::drain() {
+            if kind == 4 {
+                self.selected = (self.selected as i32 + a).rem_euclid(9) as usize;
+                continue;
+            }
+            if kind == 5 {
+                self.selected = a.clamp(0, 8) as usize;
+                continue;
+            }
+            let Some(line) = crate::deadspy_hud::line(kind, a, x, y) else {
+                continue;
+            };
+            let (reply, _answer) = std::sync::mpsc::channel();
+            if let Err(error) = self.control_command(&line, &reply, event_loop) {
+                log::debug!("Deadspy controls: {error}");
+            }
+        }
+    }
+
+    pub(super) fn poll_control(&mut self, event_loop: &dyn EventLoopCtl) {
+        #[cfg(target_os = "android")]
+        self.deadspy_frame(event_loop);
+""",
+)
+
+# The engine's own touch buttons are not drawn while Deadspy's cover the game.
+patch(
+    "game.rs",
+    "                self.pad.touch.draw(&mut hud, &self.gui.atlas);\n",
+    """                if !crate::deadspy_hud::covering() {
+                    self.pad.touch.draw(&mut hud, &self.gui.atlas);
+                }
+""",
+)
+patch(
+    "game.rs",
+    "            if !self.settings.keypad.enabled && (in_menu || !self.ui.hide_gui) {\n",
+    """            if !crate::deadspy_hud::covering()
+                && !self.settings.keypad.enabled
+                && (in_menu || !self.ui.hide_gui)
+            {
+""",
+)
+patch(
+    "game.rs",
+    "            if self.pad.touch.editor.is_none() {\n                self.pad.touch_ui.goy_mode",
+    "            if self.pad.touch.editor.is_none() && !crate::deadspy_hud::covering() {\n                self.pad.touch_ui.goy_mode",
+)
+
+main = game_root / "android_main.rs"
+main.write_text(main.read_text() + """
+pub(crate) mod deadspy_hud {
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+    use std::time::Instant;
+
+    static QUEUE: Mutex<Vec<(i32, i32, f32, f32)>> = Mutex::new(Vec::new());
+    static ACTIVE: AtomicBool = AtomicBool::new(false);
+    static PLAYING: AtomicBool = AtomicBool::new(false);
+    static FPS: AtomicU32 = AtomicU32::new(0);
+    static SAMPLE: Mutex<Option<(Instant, u64)>> = Mutex::new(None);
+
+    /// Same order as DeadspyRustHud's list.
+    const KEYS: [&str; 61] = [
+        "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r",
+        "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+        "space", "shift", "ctrl", "esc", "tab", "enter", "f1", "f2", "f3", "f4", "f5", "f6",
+        "f11", "slash", "backspace", "pageup", "pagedown", "left", "right", "up", "down",
+        "super", "meta", "cmd", "return",
+    ];
+
+    pub(crate) fn covering() -> bool {
+        ACTIVE.load(Ordering::Relaxed) && PLAYING.load(Ordering::Relaxed)
+    }
+
+    pub(crate) fn frame(playing: bool, frames: u64) {
+        PLAYING.store(playing, Ordering::Relaxed);
+        let Ok(mut sample) = SAMPLE.lock() else { return };
+        let now = Instant::now();
+        match *sample {
+            Some((since, first)) => {
+                let seconds = now.duration_since(since).as_secs_f32();
+                if seconds >= 1.0 {
+                    FPS.store((frames.saturating_sub(first) as f32 / seconds) as u32, Ordering::Relaxed);
+                    *sample = Some((now, frames));
+                }
+            }
+            None => *sample = Some((now, frames)),
+        }
+    }
+
+    pub(crate) fn drain() -> Vec<(i32, i32, f32, f32)> {
+        QUEUE.lock().map(|mut q| std::mem::take(&mut *q)).unwrap_or_default()
+    }
+
+    /// The control socket's command for one input.
+    pub(crate) fn line(kind: i32, a: i32, x: f32, y: f32) -> Option<String> {
+        let down = if x > 0.5 { "down" } else { "up" };
+        Some(match kind {
+            0 => format!("key {} {down}", KEYS.get(usize::try_from(a).ok()?)?),
+            1 => {
+                let button = match a {
+                    0 => "left",
+                    1 => "right",
+                    _ => "middle",
+                };
+                let action = if x > 1.5 { "click" } else { down };
+                format!("mouse {button} {action}")
+            }
+            2 => format!("turn {x} {y}"),
+            3 => "release".to_string(),
+            _ => return None,
+        })
+    }
+
+    pub(crate) fn push(kind: i32, a: i32, x: f32, y: f32) {
+        if let Ok(mut queue) = QUEUE.lock() {
+            // Nothing drains while no world is loaded: don't grow without end.
+            if queue.len() < 256 {
+                queue.push((kind, a, x, y));
+            }
+        }
+    }
+
+    pub(crate) fn activate(active: bool) {
+        ACTIVE.store(active, Ordering::Relaxed);
+        if !active {
+            PLAYING.store(false, Ordering::Relaxed);
+        }
+    }
+
+    pub(crate) fn state() -> i32 {
+        ((FPS.load(Ordering::Relaxed).min(100_000) as i32) << 1) | i32::from(PLAYING.load(Ordering::Relaxed))
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_horizon_android_DeadspyEngine_send(
+    _env: *mut core::ffi::c_void,
+    _class: *mut core::ffi::c_void,
+    kind: i32,
+    a: i32,
+    x: f32,
+    y: f32,
+) {
+    deadspy_hud::push(kind, a, x, y);
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_horizon_android_DeadspyEngine_overlay(
+    _env: *mut core::ffi::c_void,
+    _class: *mut core::ffi::c_void,
+    active: u8,
+) {
+    deadspy_hud::activate(active != 0);
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_horizon_android_DeadspyEngine_state(
+    _env: *mut core::ffi::c_void,
+    _class: *mut core::ffi::c_void,
+) -> i32 {
+    deadspy_hud::state()
+}
+""")
+print("deadspy controls added")
