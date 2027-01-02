@@ -125,7 +125,7 @@ private fun GameBallContent(
     Row(
         modifier = Modifier
             .border(deadspyBorder(), MaterialTheme.shapes.large)
-            .padding(horizontal = 6.dp, vertical = 3.dp),
+            .padding(horizontal = 4.dp, vertical = 1.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val showIcon = !(showMemory || (showFps && fpsDisplayMode == FpsDisplayMode.CHART))
@@ -137,7 +137,7 @@ private fun GameBallContent(
             val sweep by animateFloatAsState(if (opened) 360f else 270f, label = "sweep")
             val turn by animateFloatAsState(if (opened) 180f else 0f, label = "turn")
             Box(
-                modifier = Modifier.size(30.dp),
+                modifier = Modifier.size(20.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(Modifier.fillMaxSize()) {
@@ -146,7 +146,7 @@ private fun GameBallContent(
                 Image(
                     painter = painterResource(R.drawable.img_launcher),
                     contentDescription = null,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(14.dp)
                 )
             }
         }
@@ -154,7 +154,7 @@ private fun GameBallContent(
         AnimatedVisibility(
             visible = showFps || showMemory
         ) {
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(2.dp))
         }
 
         //实际内容
@@ -167,7 +167,7 @@ private fun GameBallContent(
             CustomAnimatedVisibility(
                 visible = showFps || showMemory
             ) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(1.dp))
             }
             //帧率显示
             CustomAnimatedVisibility(
@@ -185,7 +185,7 @@ private fun GameBallContent(
                     Text(
                         modifier = Modifier.padding(end = 4.dp),
                         text = "${fps ?: 0} FPS",
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Black,
                         color = accent
                     )
@@ -194,7 +194,7 @@ private fun GameBallContent(
             CustomAnimatedVisibility(
                 visible = showFps && showMemory
             ) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(1.dp))
             }
             //内存显示
             CustomAnimatedVisibility(
@@ -216,7 +216,7 @@ private fun GameBallContent(
             CustomAnimatedVisibility(
                 visible = showFps || showMemory
             ) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(1.dp))
             }
         }
     }

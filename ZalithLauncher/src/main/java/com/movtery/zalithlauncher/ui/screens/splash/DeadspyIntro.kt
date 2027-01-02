@@ -2,6 +2,9 @@ package com.movtery.zalithlauncher.ui.screens.splash
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -45,7 +48,7 @@ private fun ease(t: Float): Float = t * t * (3f - 2f * t)
 
 /**
  * Welcome film: the emblem glows in the dark and bursts, the studio name builds out of blocks,
- * the camera flies through a lava cave and the launcher's title lands there. Tap to skip.
+ * the camera flies through a lava cave and the title lands there. The side button skips it.
  */
 @Composable
 fun DeadspyIntro() {
@@ -74,10 +77,11 @@ fun DeadspyIntro() {
                 .fillMaxSize()
                 .graphicsLayer { alpha = 1f - progress(time.floatValue, END - 0.5f, 0.5f) }
                 .background(Color.Black)
+                // Swallows touches so the screen underneath is not pressed through the film
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
-                ) { finished = run }
+                ) {}
         ) {
             val screenHeight = maxHeight
 
@@ -98,15 +102,15 @@ fun DeadspyIntro() {
                 maxLines = 1
             )
             Text(
-                text = "LAUNCHER  •  JAVA & RUST",
+                text = "DEADSPY LAUNCHER",
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .offset(y = screenHeight * 0.06f)
+                    .offset(y = screenHeight * 0.07f)
                     .graphicsLayer { alpha = ease(progress(time.floatValue, LANDED, 0.5f)) },
                 color = Color.White,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 4.sp,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 6.sp,
                 maxLines = 1
             )
             Text(
@@ -145,10 +149,14 @@ fun DeadspyIntro() {
                 maxLines = 1
             )
             Text(
-                text = "UNOFFICIAL MODIFIED VERSION",
+                text = "SKIP ›",
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .offset(y = (-8).dp),
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 20.dp)
+                    .border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(50))
+                    .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(50))
+                    .clickable { finished = run }
+                    .padding(horizontal = 18.dp, vertical = 8.dp),
                 color = Color.White,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold

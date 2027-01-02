@@ -24,6 +24,7 @@ private const val FLOOR = 3.2f
 private const val TRAVEL = 22f
 private const val TITLE_Z = 9f
 private const val CELL = 0.34f
+private const val GAME_CELL = 0.27f
 
 private class V(val x: Float, val y: Float, val z: Float)
 
@@ -44,6 +45,13 @@ private val sides = listOf(
 )
 
 private val font = mapOf(
+    'M' to listOf("1...1", "11.11", "1.1.1", "1.1.1", "1...1", "1...1", "1...1"),
+    'I' to listOf("11111", "..1..", "..1..", "..1..", "..1..", "..1..", "11111"),
+    'N' to listOf("1...1", "11..1", "11..1", "1.1.1", "1..11", "1..11", "1...1"),
+    'C' to listOf(".1111", "1....", "1....", "1....", "1....", "1....", ".1111"),
+    'R' to listOf("1111.", "1...1", "1...1", "1111.", "1.1..", "1..1.", "1...1"),
+    'F' to listOf("11111", "1....", "1....", "1111.", "1....", "1....", "1...."),
+    'T' to listOf("11111", "..1..", "..1..", "..1..", "..1..", "..1..", "..1.."),
     'D' to listOf("1110.", "1..1.", "1...1", "1...1", "1...1", "1..1.", "1110."),
     'E' to listOf("11111", "1....", "1....", "1111.", "1....", "1....", "11111"),
     'A' to listOf(".111.", "1...1", "1...1", "11111", "1...1", "1...1", "1...1"),
@@ -52,7 +60,8 @@ private val font = mapOf(
     'Y' to listOf("1...1", "1...1", ".1.1.", "..1..", "..1..", "..1..", "..1.."),
 )
 
-private const val TITLE = "DEADSPY"
+private const val STUDIO = "DEADSPY"
+private const val GAME = "MINECRAFT"
 
 
 private fun hash(a: Int, b: Int, c: Int): Float {
@@ -171,7 +180,7 @@ class IntroScene {
                         center, size.width * 0.65f
                     )
                 )
-                title(t, BURST_AT + 0.2f, 0.18f, TITLE_Z, -1.5f, fly = true)
+                title(STUDIO, CELL, t, BURST_AT + 0.2f, 0.18f, TITLE_Z, -1.5f, fly = true)
             }
             else -> {
                 val fly = step(t, CAVE_AT, FLY_TIME)
@@ -180,12 +189,12 @@ class IntroScene {
                 camX = sin(t * 2.3f) * 0.9f * wobble
                 camY = cos(t * 1.9f) * 0.6f * wobble
                 // A small kick of the camera each time a letter lands
-                for (i in TITLE.indices) {
-                    val since = t - (CAVE_AT + FLY_TIME - 0.3f + 0.16f * i + 0.32f)
+                for (i in GAME.indices) {
+                    val since = t - (CAVE_AT + FLY_TIME - 0.3f + 0.13f * i + 0.32f)
                     if (since in 0f..0.2f) camY += sin(since * 60f) * 0.07f * (1f - since / 0.2f)
                 }
                 cave(t)
-                title(t, CAVE_AT + FLY_TIME - 0.3f, 0.16f, TRAVEL + TITLE_Z, -2.6f, fly = false)
+                title(GAME, GAME_CELL, t, CAVE_AT + FLY_TIME - 0.3f, 0.13f, TRAVEL + TITLE_Z, -2.4f, fly = false)
             }
         }
         // White flashes between the acts
@@ -275,11 +284,12 @@ class IntroScene {
         )
     }
 
-    private fun letterLeft(index: Int): Float = -TITLE.length * 6f * CELL / 2f + index * 6f * CELL + CELL / 2f
+    private fun letterLeft(word: String, cell: Float, index: Int): Float =
+        -word.length * 6f * cell / 2f + index * 6f * cell + cell / 2f
 
     /** The name assembling from loose blocks, one letter after another. */
-    private fun DrawScope.title(t: Float, first: Float, every: Float, z: Float, top: Float, fly: Boolean) {
-        TITLE.forEachIndexed { i, letter ->
+    private fun DrawScope.title(word: String, cell: Float, t: Float, first: Float, every: Float, z: Float, top: Float, fly: Boolean) {
+        word.forEachIndexed { i, letter ->
             val start = first + every * i
             if (t < start && !fly) return@forEachIndexed
             val rows = font.getValue(letter)
@@ -292,11 +302,11 @@ class IntroScene {
                     // Loose blocks tumble all over the screen before they snap home
                     val spread = if (fly) 12f else 5f
                     val drift = if (fly) sin(t * 3f + i * 5 + row + column * 2) * 0.4f * scatter else 0f
-                    val x = letterLeft(i) + column * CELL + (hash(row, column, i) - 0.5f) * spread * scatter + drift
-                    val y = top + row * CELL + (hash(column, i, row) - 0.5f) * spread * 0.6f * scatter + drift
-                    val shine = (1f - abs((t - (first + every * 7 + 0.5f)) * 14f - (i * 6 + column) * 0.4f) / 2.5f).coerceAtLeast(0f)
+                    val x = letterLeft(word, cell, i) + column * cell + (hash(row, column, i) - 0.5f) * spread * scatter + drift
+                    val y = top + row * cell + (hash(column, i, row) - 0.5f) * spread * 0.6f * scatter + drift
+                    val shine = (1f - abs((t - (first + every * word.length + 0.5f)) * 14f - (i * 6 + column) * 0.4f) / 2.5f).coerceAtLeast(0f)
                     val color = lerp(lerp(Color(0xFFD1FAE5), Color(0xFF34D399), row / 6f), Color.White, max(shine, scatter * 0.6f))
-                    block(x, y, z - scatter * 3f, CELL * 0.96f, CELL * 0.96f, CELL * 1.6f, color, 1f)
+                    block(x, y, z - scatter * 3f, cell * 0.96f, cell * 0.96f, cell * 1.6f, color, 1f)
                 }
             }
         }
